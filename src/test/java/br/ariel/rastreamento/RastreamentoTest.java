@@ -1,0 +1,210 @@
+package br.ariel.rastreamento;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import br.ariel.Cenario;
+import br.ariel.Sessoes;
+import br.ariel.TesteIntegrado;
+import br.ariel.contratacao.ChaveCte;
+import br.ariel.contratacao.Embarque;
+import br.ariel.contratacao.NotaFiscal;
+import br.ariel.tarifacao.Rota;
+import java.time.YearMonth;
+import java.util.HexFormat;
+import java.util.Map;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.convention.TestBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+@TesteIntegrado
+class RastreamentoTest {
+
+    private static final String SEGREDO = "segredo-de-teste-com-mais-de-32-bytes";
+    /** A mesma transportadora de teste para todos os ids. */
+    private static final Rota ROTA = new Rota("AM", "RR");
+
+    @TestBean
+    private SegredosWebhook segredos;
+    @Autowired
+    private MockMvc http;
+    @Autowired
+    private Cenario cenario;
+    @Autowired
+    private JdbcClient jdbc;
+
+    private NotaFiscal nota;
+    private Embarque embarque;
+    private long cliente;
+
+    static SegredosWebhook segredos() {
+        var mapa = new java.util.HashMap<Long, String>();
+        for (long id = 1; id < 100; id++) {
+            mapa.put(id, SEGREDO);
+        }
+        return new SegredosWebhook(mapa);
+    }
+
+    @BeforeEach
+    void contratar() {
+        cenario.transportadora("Rastreio", ROTA, 50, 5);
+        cliente = cenario.cliente("Loja");
+        nota = cenario.nota(cliente);
+        embarque = cenario.embarque(cliente, ROTA, nota);
+    }
+
+    @Test
+    void mesmoFatoPelosDoisCanaisApareceUmaVez() throws Exception {
+        webhook(5, "2026-12-24T14:30:47").andExpect(status().isAccepted());
+        webhook(5, "2026-12-24T14:30:12").andExpect(status().isOk());
+        ocoren("05", "241220261430").andExpect(jsonPath("$.repetidas").value(1)).andExpect(jsonPath("$.aceitas").value(0));
+
+        linhaDoTempo(cliente).andExpect(jsonPath("$.ocorrencias.length()").value(1))
+                .andExpect(jsonPath("$.situacao.estado").value("ENTREGUE"))
+                .andExpect(jsonPath("$.ocorrencias[0].canal").value("WEBHOOK"));
+    }
+
+    @Test
+    void fatoAntigoApareceComoForaDeOrdemENaoRecuaOEstado() throws Exception {
+        webhook(4, "2026-12-24T14:30:00").andExpect(status().isAccepted());
+        ocoren("00", "231220260800").andExpect(jsonPath("$.aceitas").value(1));
+        linhaDoTempo(cliente).andExpect(jsonPath("$.situacao.estado").value("SAIU_PARA_ENTREGA"))
+                .andExpect(jsonPath("$.ocorrencias[0].fato").value("COLETADO"))
+                .andExpect(jsonPath("$.ocorrencias[0].foraDeOrdem").value(true))
+                .andExpect(jsonPath("$.ocorrencias[1].foraDeOrdem").value(false));
+    }
+
+    @Test
+    void assinaturaErradaDa401SemGravarNada() throws Exception {
+        long antes = recebimentos();
+        String corpo = corpo(embarque.chaveCte(), 5, "2026-12-24T14:30:00");
+        http.perform(post("/webhooks/ocorrencias/{t}", embarque.transportadoraId()).content(corpo)
+                .header("X-Assinatura", "00")).andExpect(status().isUnauthorized());
+        http.perform(post("/webhooks/ocorrencias/{t}", embarque.transportadoraId()).content(corpo))
+                .andExpect(status().isUnauthorized());
+        http.perform(post("/webhooks/ocorrencias/{t}", 999_999).content(corpo).header("X-Assinatura", assinar(corpo)))
+                .andExpect(status().isUnauthorized());
+        assertEquals(antes, recebimentos());
+    }
+
+    @Test
+    void nadaSePerdeMesmoDesconhecidoOuMalFormado() throws Exception {
+        enviar(corpo(ChaveCte.gerar(52, YearMonth.of(2026, 12), "12345678000195", 1, 1, 1).valor(), 5, "2026-12-24T14:30:00")).andExpect(status().isAccepted());
+        webhook(77, "2026-12-24T15:00:00").andExpect(status().isAccepted());
+        enviar("{\"chaveCte\": ").andExpect(status().isBadRequest());
+        enviar(corpo("1".repeat(44), 5, "2026-12-24T14:30:00")).andExpect(status().isBadRequest());
+        enviar(corpo(embarque.chaveCte().substring(0, 43) + "\\u0000", 5, "2026-12-24T14:30:00")).andExpect(status().isBadRequest());
+        enviar(corpo(embarque.chaveCte(), 5, "+999999999-12-24T14:30:00")).andExpect(status().isBadRequest());
+        enviar("{\"codigo\": 1}").andExpect(status().isBadRequest());
+        enviar("x".repeat(20_000)).andExpect(status().is(413));
+        http.perform(get("/api/ocorrencias/revisao").with(Sessoes.operador()))
+                .andExpect(jsonPath("$[?(@.motivo == 'código de ocorrência desconhecido: 77')]").exists())
+                .andExpect(jsonPath("$[?(@.motivo == 'embarque não encontrado para esta transportadora')]").exists())
+                .andExpect(jsonPath("$[?(@.motivo == 'mensagem fora do formato')]").exists());
+        http.perform(get("/api/ocorrencias/revisao").with(Sessoes.cliente(cliente))).andExpect(status().isForbidden());
+        linhaDoTempo(cliente).andExpect(jsonPath("$.situacao.emRevisao").value(true));
+    }
+
+    @Test
+    void transportadoraNaoMexeEmEmbarqueDeOutra() throws Exception {
+        long outra = cenario.transportadora("Outra", new Rota("AC", "RO"), 50, 5);
+        String corpo = corpo(embarque.chaveCte(), 5, "2026-12-24T14:30:00");
+        http.perform(post("/webhooks/ocorrencias/{t}", outra).content(corpo).header("X-Assinatura", assinar(corpo)))
+                .andExpect(status().isAccepted());
+        linhaDoTempo(cliente).andExpect(jsonPath("$.ocorrencias.length()").value(0));
+    }
+
+    @Test
+    void outroClienteNaoVeALinhaDoTempo() throws Exception {
+        linhaDoTempo(cenario.cliente("Curioso")).andExpect(status().isNotFound());
+        http.perform(multipart("/api/transportadoras/{t}/ocoren", 1).file(new MockMultipartFile("arquivo", new byte[0]))
+                .with(Sessoes.cliente(cliente)).with(csrf())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void ocorenRelataNotaDesconhecidaELinhaRuim() throws Exception {
+        String arquivo = "000CABECALHO\n" + registro("99999999", "05", "241220261430") + "\n342curta\n";
+        importar(arquivo).andExpect(jsonPath("$.emRevisao").value(1)).andExpect(jsonPath("$.erros.length()").value(2));
+    }
+
+    @Test
+    void vintePedidosIguaisAoMesmoTempoGravamUmFato() throws Exception {
+        String corpo = corpo(embarque.chaveCte(), 0, "2026-12-24T08:00:00");
+        try (var executor = Executors.newFixedThreadPool(20)) {
+            var respostas = java.util.stream.IntStream.range(0, 20).mapToObj(i -> executor.submit(
+                    () -> enviar(corpo).andReturn().getResponse().getStatus())).toList();
+            int novas = 0;
+            for (var r : respostas) {
+                novas += r.get() == 202 ? 1 : 0;
+            }
+            assertEquals(1, novas);
+        }
+        linhaDoTempo(cliente).andExpect(jsonPath("$.ocorrencias.length()").value(1));
+    }
+
+    @Test
+    void contratarIniciaOAcompanhamento() {
+        await().untilAsserted(() -> linhaDoTempo(cliente)
+                .andExpect(jsonPath("$.situacao.estado").value("CTE_AUTORIZADO")));
+    }
+
+    @Test
+    void segredoCurtoImpedeASubida() {
+        assertThrows(IllegalArgumentException.class, () -> new SegredosWebhook(Map.of(1L, "curto")));
+        assertEquals(false, new SegredosWebhook(null).confere(1, new byte[0], "00"));
+    }
+
+    private long recebimentos() {
+        return jdbc.sql("select count(*) from rastreamento.recebimento").query(Long.class).single();
+    }
+
+    private ResultActions linhaDoTempo(long clienteId) throws Exception {
+        return http.perform(get("/api/embarques/{id}/linha-do-tempo", embarque.id()).with(Sessoes.cliente(clienteId)));
+    }
+
+    private ResultActions webhook(int codigo, String dataHora) throws Exception {
+        return enviar(corpo(embarque.chaveCte(), codigo, dataHora));
+    }
+
+    private ResultActions enviar(String corpo) throws Exception {
+        return http.perform(post("/webhooks/ocorrencias/{t}", embarque.transportadoraId()).content(corpo)
+                .header("X-Assinatura", assinar(corpo)));
+    }
+
+    private static String corpo(String chave, int codigo, String dataHora) {
+        return "{\"chaveCte\": \"%s\", \"codigo\": %d, \"dataHora\": \"%s\", \"descricao\": \"teste\"}"
+                .formatted(chave, codigo, dataHora);
+    }
+
+    private static String assinar(String corpo) {
+        return HexFormat.of().formatHex(AssinaturaWebhook.calcular(SEGREDO.getBytes(UTF_8), corpo.getBytes(UTF_8)));
+    }
+
+    private ResultActions ocoren(String codigo, String data) throws Exception {
+        return importar(registro("%08d".formatted(nota.numero()), codigo, data));
+    }
+
+    private String registro(String numero, String codigo, String data) {
+        return "342" + nota.cnpjEmissor() + "001" + numero + codigo + data + "DESCRICAO";
+    }
+
+    private ResultActions importar(String conteudo) throws Exception {
+        return http.perform(multipart("/api/transportadoras/{t}/ocoren", embarque.transportadoraId())
+                .file(new MockMultipartFile("arquivo", conteudo.getBytes(UTF_8)))
+                .with(Sessoes.operador()).with(csrf())).andExpect(status().isOk());
+    }
+}
