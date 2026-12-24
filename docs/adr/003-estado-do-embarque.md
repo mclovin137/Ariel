@@ -8,4 +8,4 @@ Status: proposta; o dono precisa confirmar a tabela de códigos e a ordem dos es
 
 **Códigos.** Seguem a tabela do Laboratório 3 do caderno: 00 coletado, 01 em trânsito, 02 atraso, 03 avaria, 04 saiu para entrega, 05 entregue. O 06 (devolvido) foi acrescentado aqui. Um comentário do parser no caderno diz “01 entregue” e contradiz essa tabela.
 
-**Consequências.** Dois fatos finais diferentes não geram erro: vale o de maior precedência. Correção manual fica para a etapa 4.
+**Consequências.** Dois fatos finais diferentes não geram erro: vale o de maior precedência. Não há correção manual: o operador vê o fato na lista de revisão ou na linha do tempo.
