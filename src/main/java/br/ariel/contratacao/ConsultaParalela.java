@@ -36,7 +36,8 @@ class ConsultaParalela {
             try {
                 propostas.addAll(resposta.get(restante(fonte.prazo(), inicio), TimeUnit.NANOSECONDS));
             } catch (TimeoutException e) {
-                resposta.cancel(true);
+                // Sem interromper: cortar uma consulta no meio derruba a conexão do banco. O HTTP tem prazo próprio.
+                resposta.cancel(false);
                 semResposta.add(fonte.nome());
             } catch (ExecutionException e) {
                 LOG.warn("fonte de preço {} falhou: {}", fonte.nome(), e.getCause().toString());

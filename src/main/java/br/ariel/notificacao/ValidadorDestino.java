@@ -1,10 +1,12 @@
 package br.ariel.notificacao;
 
-import java.net.Inet6Address;
+import java.math.BigInteger;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
+import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +19,12 @@ class ValidadorDestino {
 
     private static final Pattern EMAIL = Pattern.compile("[^\\s@,;<>\"]{1,64}@[A-Za-z0-9.-]{1,190}\\.[A-Za-z]{2,}");
     private static final int PORTA_HTTPS = 443;
+    private static final List<Rede> RESERVADAS_V4 = Stream.of("0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8",
+            "169.254.0.0/16", "172.16.0.0/12", "192.0.0.0/24", "192.168.0.0/16", "198.18.0.0/15", "224.0.0.0/3")
+            .map(Rede::de).toList();
+    private static final Rede PUBLICA_V6 = Rede.de("2000::/3");
+    private static final List<Rede> RESERVADAS_V6 = Stream.of("2001::/32", "2001:db8::/32", "2002::/16")
+            .map(Rede::de).toList();
 
     private final boolean permitirInterno;
 
@@ -61,17 +69,35 @@ class ValidadorDestino {
         }
     }
 
-    static boolean interno(InetAddress e) {
-        byte[] b = e.getAddress();
-        int primeiro = b[0] & 0xff;
-        int segundo = b[1] & 0xff;
-        boolean reservadoV4 = b.length == 4 && (primeiro == 0 || primeiro >= 240
-                || primeiro == 100 && segundo >= 64 && segundo < 128        // CGNAT
-                || primeiro == 198 && (segundo == 18 || segundo == 19));    // testes de rede
-        // IPv6 público é só 2000::/3; dentro dele, 2002::/16 e 2001::/32 embutem endereços IPv4.
-        boolean reservadoV6 = e instanceof Inet6Address && ((primeiro & 0xe0) != 0x20
-                || primeiro == 0x20 && segundo == 0x02 || primeiro == 0x20 && segundo == 0x01 && b[2] == 0 && b[3] == 0);
-        return reservadoV4 || reservadoV6 || e.isAnyLocalAddress() || e.isLoopbackAddress() || e.isLinkLocalAddress()
-                || e.isSiteLocalAddress() || e.isMulticastAddress();
+    /** IPv4: fora das redes reservadas. IPv6: só 2000::/3, sem os blocos que embutem IPv4 ou são de documentação. */
+    static boolean interno(InetAddress endereco) {
+        byte[] bytes = endereco.getAddress();
+        if (bytes.length == 4) {
+            return RESERVADAS_V4.stream().anyMatch(r -> r.contem(bytes));
+        }
+        return !PUBLICA_V6.contem(bytes) || RESERVADAS_V6.stream().anyMatch(r -> r.contem(bytes));
+    }
+
+    private record Rede(BigInteger base, int bits) {
+
+        static Rede de(String cidr) {
+            var partes = cidr.split("/");
+            // O texto é sempre um IP literal: não há consulta ao DNS.
+            byte[] bytes = literal(partes[0]);
+            int bits = bytes.length * 8 - Integer.parseInt(partes[1]);
+            return new Rede(new BigInteger(1, bytes).shiftRight(bits), bits);
+        }
+
+        private static byte[] literal(String ip) {
+            try {
+                return InetAddress.getByName(ip).getAddress();
+            } catch (UnknownHostException e) {
+                throw new IllegalArgumentException(ip, e);
+            }
+        }
+
+        boolean contem(byte[] endereco) {
+            return new BigInteger(1, endereco).shiftRight(bits).equals(base);
+        }
     }
 }

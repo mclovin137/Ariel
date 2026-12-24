@@ -1,5 +1,6 @@
 // Fluxo do MVP no navegador: tabela → cotação → embarque → ocorrência assinada → linha do tempo → aviso.
-// Uso: node e2e/fluxo.mjs ; variáveis: URL_FRONT, URL_WEBHOOK, CHROME, PASTA_IMAGENS
+// Uso: node e2e/fluxo.mjs ; variáveis: URL_FRONT, URL_WEBHOOK, CHROME, PASTA_IMAGENS, OPERADOR_SENHA e URL_MAILPIT
+// (com URL_MAILPIT, confere o e-mail lá; sem ela, abre um SMTP próprio em ARIEL_SMTP_PORTA)
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { createServer } from 'node:net';
@@ -10,7 +11,9 @@ const WEBHOOK = process.env.URL_WEBHOOK ?? 'http://127.0.0.1:9080';
 const IMAGENS = process.env.PASTA_IMAGENS;
 const SEGREDO = 'segredo-do-webhook-com-32-bytes-ou-mais';
 
-// SMTP mínimo, no lugar do Mailpit.
+const MAILPIT = process.env.URL_MAILPIT;
+const SENHA = process.env.OPERADOR_SENHA ?? 'senha-local-do-e2e';
+
 const emails = [];
 const smtp = createServer((c) => {
   c.on('error', () => {});
@@ -27,7 +30,14 @@ const smtp = createServer((c) => {
       else c.write(l.startsWith('QUIT') ? '221 tchau\r\n' : '250 ok\r\n');
     }
   });
-}).listen(Number(process.env.ARIEL_SMTP_PORTA ?? 1025), '127.0.0.1');
+});
+if (!MAILPIT) smtp.listen(Number(process.env.ARIEL_SMTP_PORTA ?? 1025), '127.0.0.1');
+
+async function emailsRecebidos() {
+  if (!MAILPIT) return emails;
+  const lista = await (await fetch(`${MAILPIT}/api/v1/messages`)).json();
+  return lista.messages.map((m) => m.To.map((d) => d.Address).join());
+}
 
 const navegador = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] });
 const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-BR' });
@@ -51,7 +61,7 @@ try {
   await p.goto(FRONT);
   await entrar('operador@ariel.test', 'errada-de-proposito');
   await p.getByText('E-mail ou senha incorretos.').waitFor();
-  await entrar('operador@ariel.test', 'senha-local-do-e2e');
+  await entrar('operador@ariel.test', SENHA);
   await p.getByRole('heading', { name: 'Cotar frete' }).waitFor();
 
   await p.getByRole('link', { name: 'Tabelas' }).click();
@@ -113,9 +123,13 @@ try {
   await p.locator('.cartao__metrica', { hasText: 'Entregue' }).waitFor();
   assert.equal(await p.locator('.linha-tempo li').count(), 1);
   await foto('embarque');
-  for (let i = 0; i < 40 && !emails.length; i++) await new Promise((r) => setTimeout(r, 250));
-  assert.equal(emails.length, 1, 'o aviso por e-mail deveria chegar uma vez');
-  assert.match(emails[0], /loja@cliente\.test/);
+  let recebidos = [];
+  for (let i = 0; i < 60 && !recebidos.length; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    recebidos = await emailsRecebidos();
+  }
+  assert.equal(recebidos.length, 1, 'o aviso por e-mail deveria chegar uma vez');
+  assert.match(recebidos[0], /loja@cliente\.test/);
 
   await p.getByRole('link', { name: 'Rotas' }).click();
   await p.getByText('Goiânia → Itumbiara').waitFor();

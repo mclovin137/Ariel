@@ -1,0 +1,68 @@
+# Front-end e sistema inteiro em Arm, como na VM: imagem, compose de produção, Caddy, Worker e navegador.
+name: sistema
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  front:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: {run: {working-directory: frontend}}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 22, package-manager-cache: false}
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  fluxo-em-arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 22, package-manager-cache: false}
+      - name: Gerar segredos descartáveis
+        run: |
+          segredo() { openssl rand -hex 32; }
+          {
+            echo "ARIEL_DOMINIO=http://127.0.0.1"
+            echo "ARIEL_EMAIL_TLS=ci@ariel.test"
+            echo "ARIEL_SEGREDO_FRONT=$(segredo)"
+            echo "ARIEL_MIGRACAO_SENHA=$(segredo)"
+            echo "ARIEL_BANCO_SENHA=$(segredo)"
+            echo "ARIEL_RABBIT_SENHA=$(segredo)"
+            echo "ARIEL_OPERADOR_EMAIL=operador@ariel.test"
+            echo "ARIEL_OPERADOR_SENHA=$(segredo)"
+          } > infra/.env
+          echo "ARIEL_WEBHOOK_SEGREDOS_1=segredo-do-webhook-com-32-bytes-ou-mais" > infra/webhooks.env
+      - name: Montar a imagem Arm
+        run: docker build -t ariel:local .
+      - name: Subir o compose de produção
+        run: |
+          docker compose --env-file infra/.env -f infra/compose.producao.yaml up -d --wait --wait-timeout 240 \
+            || { docker compose --env-file infra/.env -f infra/compose.producao.yaml logs --tail 80; exit 1; }
+      - name: Front e navegador
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npx playwright-core install --with-deps chromium
+      - name: Fluxo do MVP no navegador
+        working-directory: frontend
+        run: |
+          set -a; . ../infra/.env; set +a
+          npx wrangler dev --port 8787 --ip 127.0.0.1 --var API_ORIGEM:http://127.0.0.1 \
+            --var "ARIEL_SEGREDO_FRONT:$ARIEL_SEGREDO_FRONT" > "$RUNNER_TEMP/worker.log" 2>&1 &
+          for _ in $(seq 1 60); do curl -fs http://127.0.0.1:8787/ > /dev/null && break; sleep 1; done
+          URL_WEBHOOK=http://127.0.0.1 URL_MAILPIT=http://127.0.0.1:8025 OPERADOR_SENHA="$ARIEL_OPERADOR_SENHA" npm run -s e2e \
+            || { tail -n 50 "$RUNNER_TEMP/worker.log"; docker logs --tail 80 ariel-ariel-1; exit 1; }
+      - name: Memória usada
+        run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' | tee -a "$GITHUB_STEP_SUMMARY"

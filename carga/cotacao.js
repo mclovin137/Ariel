@@ -21,18 +21,16 @@ function cabecalhos(sessao, tipo) {
   return { headers: { 'Content-Type': tipo || 'application/json', Cookie: sessao.cookie, 'X-XSRF-TOKEN': sessao.token } };
 }
 
-function cookies(resposta) {
-  return Object.fromEntries(Object.entries(resposta.cookies).map(([nome, v]) => [nome, v[v.length - 1].value]));
-}
-
 export function setup() {
-  let c = cookies(http.get(`${URL}/api/csrf`));
+  // O pote de cookies do k6 guarda a sessão aqui; os usuários virtuais a recebem pronta pelo cabeçalho.
+  const token = () => http.cookieJar().cookiesForURL(URL)['XSRF-TOKEN'][0];
+  http.get(`${URL}/api/csrf`);
   const login = http.post(`${URL}/api/login`, { username: __ENV.OPERADOR_EMAIL, password: __ENV.OPERADOR_SENHA },
-    { headers: { Cookie: `XSRF-TOKEN=${c['XSRF-TOKEN']}`, 'X-XSRF-TOKEN': c['XSRF-TOKEN'] } });
+    { headers: { 'X-XSRF-TOKEN': token() } });
   if (login.status !== 204) fail(`login respondeu ${login.status}`);
-  const sessaoId = cookies(login).JSESSIONID;
-  c = cookies(http.get(`${URL}/api/csrf`, { headers: { Cookie: `JSESSIONID=${sessaoId}` } }));
-  const sessao = { token: c['XSRF-TOKEN'], cookie: `JSESSIONID=${sessaoId}; XSRF-TOKEN=${c['XSRF-TOKEN']}` };
+  http.get(`${URL}/api/csrf`);
+  const pote = http.cookieJar().cookiesForURL(URL);
+  const sessao = { token: token(), cookie: Object.entries(pote).map(([nome, v]) => `${nome}=${v[0]}`).join('; ') };
 
   const marca = String(Date.now()).slice(-8);
   const criar = (caminho, corpo) => {
