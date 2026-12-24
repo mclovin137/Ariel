@@ -22,6 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 
 @TesteIntegrado
@@ -61,6 +63,29 @@ class AcessoTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"x@y.test\",\"senha\":\"123456789012\",\"papel\":\"OPERADOR\"}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void clienteSoAgeEVeEmNomeProprio() {
+        var identidade = new Identidade();
+        try {
+            assertThrows(IllegalStateException.class, identidade::atual);
+            entrar(new Usuario(1, "c@y.test", "x", Papel.CLIENTE, 7L));
+            assertEquals(7, identidade.clienteDaOperacao(99L));
+            assertTrue(identidade.podeVer(7));
+            assertFalse(identidade.podeVer(99));
+            entrar(new Usuario(2, "o@y.test", "x", Papel.OPERADOR, null));
+            assertEquals(99, identidade.clienteDaOperacao(99L));
+            assertTrue(identidade.podeVer(99));
+            assertThrows(IllegalArgumentException.class, () -> identidade.clienteDaOperacao(null));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private static void entrar(Usuario usuario) {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities()));
     }
 
     @Test
