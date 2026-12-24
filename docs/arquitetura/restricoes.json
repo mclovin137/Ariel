@@ -10,6 +10,6 @@
      "nao_importa": ["src/main/java/br/ariel/rastreamento/**", "src/main/java/br/ariel/notificacao/**"]},
     {"id": "RA-003", "fonte": "docs/adr/001-monolito-modular.md",
      "de": ["src/main/java/br/ariel/rastreamento/**"],
-     "nao_importa": ["src/main/java/br/ariel/tarifacao/**", "src/main/java/br/ariel/roteirizacao/**", "src/main/java/br/ariel/notificacao/**"]}
+     "nao_importa": ["src/main/java/br/ariel/tarifacao/**", "src/main/java/br/ariel/roteirizacao/**", "src/main/java/br/ariel/notificacao/**", "src/main/java/br/ariel/acesso/**"]}
   ]
 }

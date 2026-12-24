@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /** Arquivo OCOREN de largura fixa (layout simplificado do caderno). Só o registro 342 traz ocorrência. */
 public final class OcorenParser {
@@ -21,6 +22,13 @@ public final class OcorenParser {
     private static final String REGISTRO_OCORRENCIA = "342";
     private static final int FIM_DATA = 42;
     private static final int MAX_LINHAS = 10_000;
+    private static final int MAX_COLUNAS = 300;
+    private static final Pattern TIPO_REGISTRO = Pattern.compile("[0-9]{3}.*");
+    private static final Pattern CNPJ = Pattern.compile("[0-9A-Z]{12}[0-9]{2}");
+    private static final Pattern SERIE = Pattern.compile("[0-9A-Z]{1,3}");
+    private static final Pattern NOTA = Pattern.compile("[0-9]{8}");
+    private static final Pattern CODIGO = Pattern.compile("[0-9]{2}");
+    private static final Pattern DESCRICAO = Pattern.compile("\\P{Cntrl}*");
     private static final DateTimeFormatter DATA =
             DateTimeFormatter.ofPattern("ddMMuuuuHHmm").withResolverStyle(ResolverStyle.STRICT);
 
@@ -35,12 +43,14 @@ public final class OcorenParser {
         var registros = new ArrayList<Registro>();
         var erros = new ArrayList<String>();
         for (int i = 0; i < linhas.size(); i++) {
-            if (!linhas.get(i).startsWith(REGISTRO_OCORRENCIA)) {
-                continue;
-            }
+            String linha = i == 0 ? linhas.get(i).replaceFirst("^\\uFEFF", "") : linhas.get(i);
             try {
-                registros.add(registro(linhas.get(i)));
-            } catch (DateTimeException | IllegalArgumentException e) {
+                if (linha.startsWith(REGISTRO_OCORRENCIA)) {
+                    registros.add(registro(linha));
+                } else if (!linha.isBlank() && !TIPO_REGISTRO.matcher(linha).matches()) {
+                    erros.add("linha " + (i + 1) + ": tipo de registro inválido");
+                }
+            } catch (IllegalArgumentException e) {
                 erros.add("linha " + (i + 1) + ": " + e.getMessage());
             }
         }
@@ -51,9 +61,28 @@ public final class OcorenParser {
         if (l.length() < FIM_DATA) {
             throw new IllegalArgumentException("registro 342 com menos de " + FIM_DATA + " posições");
         }
-        var ocorrencia = new Ocorrencia(Integer.parseInt(l.substring(28, 30)),
-                LocalDateTime.parse(l.substring(30, FIM_DATA), DATA), l.substring(FIM_DATA).strip());
-        return new Registro(l.substring(3, 17).strip(), l.substring(17, 20).strip(), l.substring(20, 28).strip(),
-                ocorrencia);
+        if (l.length() > MAX_COLUNAS) {
+            throw new IllegalArgumentException("registro 342 com mais de " + MAX_COLUNAS + " posições");
+        }
+        int codigo = Integer.parseInt(campo("código", CODIGO, l.substring(28, 30)));
+        String descricao = campo("descrição", DESCRICAO, l.substring(FIM_DATA).strip());
+        return new Registro(campo("CNPJ", CNPJ, l.substring(3, 17)), campo("série", SERIE, l.substring(17, 20).strip()),
+                campo("número da nota", NOTA, l.substring(20, 28)), new Ocorrencia(codigo, data(l), descricao));
+    }
+
+    /** As mensagens nunca repetem o conteúdo recebido, que pode ir parar em log ou tela. */
+    private static String campo(String nome, Pattern formato, String valor) {
+        if (!formato.matcher(valor).matches()) {
+            throw new IllegalArgumentException(nome + " fora do formato");
+        }
+        return valor;
+    }
+
+    private static LocalDateTime data(String l) {
+        try {
+            return LocalDateTime.parse(l.substring(30, FIM_DATA), DATA);
+        } catch (DateTimeException e) {
+            throw new IllegalArgumentException("data inválida", e);
+        }
     }
 }

@@ -31,6 +31,8 @@ Aceite: as propriedades do frete passam; buraco e sobreposição são recusados.
 
 ## Etapas seguintes
 
+Antes de ligar o webhook e a importação (v0.5.0): segredo por transportadora com ao menos 32 bytes, conferido contra o dono do embarque; deduplicação; limite de bytes na entrada.
+
 | Versão | Etapa | Pronto quando | Já existe |
 |---|---|---|---|
 | v0.3.0 | 2. Cotação | Cotação antiga refeita com o mesmo valor | Ranking |
