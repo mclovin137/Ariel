@@ -11,6 +11,9 @@
    - variáveis: `API_ORIGEM`, `URL_FRONT` e, por último, `ARIEL_DEPLOY=ligado`.
 6. **Publicar:** cada merge na `main` passa pela CI completa e sai sozinho. Se a versão nova não ficar saudável, a anterior volta.
 
+   Em Settings > Environments, crie `producao` e restrinja à branch `main`.
+7. **Rede da VM:** bloqueie a saída dos contêineres para redes internas e para `169.254.169.254`. O Ariel já recusa esses destinos nos webhooks, e o bloqueio cobre a troca de DNS entre a conferência e o envio.
+
 ## Transportadoras
 
 Cada transportadora assina o corpo do webhook com HMAC-SHA256 e envia o resultado em hexadecimal no cabeçalho `X-Assinatura`. O segredo dela, com ao menos 32 bytes, fica em `infra/webhooks.env` como `ARIEL_WEBHOOK_SEGREDOS_<id>`.

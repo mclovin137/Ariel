@@ -10,6 +10,7 @@ import br.ariel.tarifacao.Carga;
 import br.ariel.tarifacao.Rota;
 import br.ariel.tarifacao.Tarifacao;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
@@ -36,6 +37,7 @@ public class Contratacao {
         }
     }
 
+    private static final Duration VALIDADE_COTACAO = Duration.ofDays(7);
     public static final Ranking.Pesos PESOS_PADRAO = new Ranking.Pesos(5, 3, 2);
 
     private final TabelasProprias proprias;
@@ -118,12 +120,21 @@ public class Contratacao {
         if (!recomendada && motivo == null) {
             throw new IllegalArgumentException("escolher outra transportadora exige justificativa");
         }
+        if (cotacao.criadaEm().isBefore(Instant.now().minus(VALIDADE_COTACAO))) {
+            throw new IllegalStateException("esta cotação venceu; cote de novo");
+        }
+        var tomador = cadastros.cliente(cotacao.clienteId()).orElseThrow();
+        // Sem isto, um cliente registraria a nota de outro e receberia as ocorrências dela.
+        if (identidade.atual().papel() == Papel.CLIENTE
+                && !notas.stream().allMatch(n -> n.cnpjEmissor().equals(tomador.cnpj()))) {
+            throw new IllegalArgumentException("a nota fiscal precisa ter sido emitida pelo seu CNPJ");
+        }
         if (notas.isEmpty()) {
             throw new IllegalArgumentException("informe ao menos uma nota fiscal");
         }
         var agora = ZonedDateTime.now(Tarifacao.FUSO);
         var cte = emissor.emitir(new EmissorCte.Dados(tarifacao.transportadora(transportadoraId).orElseThrow(),
-                cadastros.cliente(cotacao.clienteId()).orElseThrow(), Uf.de(cotacao.rota().ufOrigem()),
+                tomador, Uf.de(cotacao.rota().ufOrigem()),
                 Uf.de(cotacao.rota().ufDestino()), opcao.totalCentavos(), cotacao.carga().pesoTaxadoKg(),
                 cotacao.carga().valorNotaCentavos(), contratos.proximoNumeroCte(), agora));
         long id;

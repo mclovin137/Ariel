@@ -14,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class Notificacao {
 
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
-    private static final int MAX_PREFERENCIAS = 50;
+    private static final int MAX_PREFERENCIAS = 20;
 
     private final Envios envios;
     private final ValidadorDestino destinos;

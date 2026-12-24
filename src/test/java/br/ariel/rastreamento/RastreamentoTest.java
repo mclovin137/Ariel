@@ -14,9 +14,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
+import br.ariel.contratacao.ChaveCte;
 import br.ariel.contratacao.Embarque;
 import br.ariel.contratacao.NotaFiscal;
 import br.ariel.tarifacao.Rota;
+import java.time.YearMonth;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.concurrent.Executors;
@@ -61,7 +63,7 @@ class RastreamentoTest {
     void contratar() {
         cenario.transportadora("Rastreio", ROTA, 50, 5);
         cliente = cenario.cliente("Loja");
-        nota = cenario.nota();
+        nota = cenario.nota(cliente);
         embarque = cenario.embarque(cliente, ROTA, nota);
     }
 
@@ -101,9 +103,12 @@ class RastreamentoTest {
 
     @Test
     void nadaSePerdeMesmoDesconhecidoOuMalFormado() throws Exception {
-        enviar(corpo("1".repeat(44), 5, "2026-12-24T14:30:00")).andExpect(status().isAccepted());
+        enviar(corpo(ChaveCte.gerar(52, YearMonth.of(2026, 12), "12345678000195", 1, 1, 1).valor(), 5, "2026-12-24T14:30:00")).andExpect(status().isAccepted());
         webhook(77, "2026-12-24T15:00:00").andExpect(status().isAccepted());
         enviar("{\"chaveCte\": ").andExpect(status().isBadRequest());
+        enviar(corpo("1".repeat(44), 5, "2026-12-24T14:30:00")).andExpect(status().isBadRequest());
+        enviar(corpo(embarque.chaveCte().substring(0, 43) + "\\u0000", 5, "2026-12-24T14:30:00")).andExpect(status().isBadRequest());
+        enviar(corpo(embarque.chaveCte(), 5, "+999999999-12-24T14:30:00")).andExpect(status().isBadRequest());
         enviar("{\"codigo\": 1}").andExpect(status().isBadRequest());
         enviar("x".repeat(20_000)).andExpect(status().is(413));
         http.perform(get("/api/ocorrencias/revisao").with(Sessoes.operador()))

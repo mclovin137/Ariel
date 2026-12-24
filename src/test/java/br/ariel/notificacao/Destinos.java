@@ -12,6 +12,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** Servidores SMTP e HTTP mínimos que guardam o que receberam. */
@@ -41,6 +42,19 @@ final class Destinos implements AutoCloseable {
             }
             troca.sendResponseHeaders(falhar ? 500 : 204, -1);
             troca.close();
+        });
+        http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        http.createContext("/goteja", troca -> {
+            troca.sendResponseHeaders(200, 0);
+            try (var saida = troca.getResponseBody()) {
+                for (int i = 0; i < 60; i++) {
+                    saida.write('.');
+                    saida.flush();
+                    Thread.sleep(1_000);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         });
         http.start();
     }

@@ -100,6 +100,21 @@ class NotificacaoTest {
     }
 
     @Test
+    void destinoQueGotejaNaoPrendeOsAvisosDosOutros() {
+        long lento = cenario.cliente("Lento");
+        var preferencias = java.util.stream.IntStream.range(0, 20).mapToObj(i -> new Preferencia(
+                CodigoOcorrencia.ENTREGUE, Canal.WEBHOOK, DESTINOS.urlWebhook().replace("/avisos", "/goteja?" + i))).toList();
+        notificacao.configurarPreferencias(lento, preferencias);
+        ocorrer(embarque(lento), 5);
+        long outro = cenario.cliente("Outro");
+        notificacao.configurarPreferencias(outro,
+                List.of(new Preferencia(CodigoOcorrencia.ENTREGUE, Canal.WEBHOOK, DESTINOS.urlWebhook())));
+        var embarque = embarque(outro);
+        ocorrer(embarque, 5);
+        await().atMost(Duration.ofSeconds(20)).until(() -> contar(embarque, "ENVIADO") == 1);
+    }
+
+    @Test
     void clienteConfiguraAsPropriasPreferenciasEVeOsPropriosAvisos() throws Exception {
         long cliente = cenario.cliente("API");
         configurar(cliente, "[{\"fato\": \"ATRASO\", \"canal\": \"EMAIL\", \"destino\": \"a@b.test\"}]")
@@ -123,7 +138,7 @@ class NotificacaoTest {
 
     private Embarque embarque(long cliente) {
         cenario.transportadora("Aviso", ROTA, 50, 5);
-        return cenario.embarque(cliente, ROTA, cenario.nota());
+        return cenario.embarque(cliente, ROTA, cenario.nota(cliente));
     }
 
     private void ocorrer(Embarque e, int codigo) {

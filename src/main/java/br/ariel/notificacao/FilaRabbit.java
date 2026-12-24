@@ -56,7 +56,7 @@ class FilaRabbit implements Fila {
         }
     }
 
-    @RabbitListener(queues = FILA, concurrency = "4")
+    @RabbitListener(queues = FILA, concurrency = "16")
     void consumir(String envioId) {
         entregador.entregar(UUID.fromString(envioId));
     }

@@ -1,5 +1,6 @@
 package br.ariel.rastreamento;
 
+import br.ariel.contratacao.ChaveCte;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -62,14 +63,14 @@ class WebhookController {
     private Mensagem ler(byte[] corpo) {
         try {
             var m = json.readValue(corpo, Mensagem.class);
-            boolean completa = m != null && m.chaveCte() != null && m.codigo() != null && m.dataHora() != null;
-            if (!completa) {
+            if (m == null || m.codigo() == null || m.dataHora() == null || m.dataHora().getYear() / 100 != 20) {
                 return null;
             }
+            new ChaveCte(m.chaveCte());
             String descricao = m.descricao() == null ? "" : m.descricao().replaceAll("\\p{Cntrl}", " ").strip();
             return new Mensagem(m.chaveCte(), m.codigo(), m.dataHora(),
                     descricao.substring(0, Math.min(MAX_DESCRICAO, descricao.length())));
-        } catch (JacksonException e) {
+        } catch (JacksonException | IllegalArgumentException e) {
             return null;
         }
     }

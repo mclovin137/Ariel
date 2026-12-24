@@ -64,7 +64,7 @@ class QuedaDoBrokerTest {
             if (i == AVISOS / 3) {
                 BROKER.desligar();
             }
-            var e = cenario.embarque(cliente, rota, cenario.nota());
+            var e = cenario.embarque(cliente, rota, cenario.nota(cliente));
             long recebimento = rastreamento.receber(Rastreamento.Canal.WEBHOOK, transportadora, "teste");
             rastreamento.registrarPorChave(recebimento, transportadora, e.chaveCte(),
                     new Ocorrencia(5, LocalDateTime.of(2026, 12, 24, 14, 30), ""));

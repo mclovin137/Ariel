@@ -16,47 +16,57 @@ jobs:
     if: vars.ARIEL_DEPLOY == 'ligado'
     uses: ./.github/workflows/ci.yml
 
-  publicar:
+  montar:   # compila sem nenhum segredo por perto
     needs: ci
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
-    environment: producao
-    env:
-      IMAGEM: ariel:${{ github.sha }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: {persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 22, package-manager-cache: false}
-      - name: Montar a imagem
-        run: docker build -t "$IMAGEM" .
-      - name: Preparar o acesso à VM
+      - run: |
+          mkdir pacote
+          docker build -t "ariel:$GITHUB_SHA" .
+          docker save "ariel:$GITHUB_SHA" | gzip > pacote/imagem.tar.gz
+          (cd frontend && npm ci && npm run build)
+          tar -czf pacote/front.tar.gz -C frontend dist worker wrangler.jsonc
+          tar -czf pacote/infra.tar.gz infra src/main/resources/db/migration
+          node -p "require('./frontend/node_modules/wrangler/package.json').version" > pacote/wrangler
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: {name: pacote, path: pacote, retention-days: 3}
+
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: producao   # restrinja este environment à branch main
+    permissions: {actions: read}
+    steps:
+      - name: Baixar o pacote
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name pacote --dir pacote
+      - name: Enviar e trocar de versão na VM
         env:
           CHAVE: ${{ secrets.VM_CHAVE_SSH }}
           HOST_CONHECIDO: ${{ secrets.VM_HOST_CONHECIDO }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$CHAVE" > ~/.ssh/id_ariel && chmod 600 ~/.ssh/id_ariel
-          printf '%s\n' "$HOST_CONHECIDO" > ~/.ssh/known_hosts
-      - name: Enviar e trocar de versão na VM
-        env:
           VM: ${{ secrets.VM_USUARIO_E_HOST }}
         run: |
-          ssh_vm() { ssh -i ~/.ssh/id_ariel -o StrictHostKeyChecking=yes "$VM" "$@"; }
-          docker save "$IMAGEM" | gzip | ssh_vm 'gunzip | docker load'
-          tar -cz --exclude infra/.env infra | ssh_vm 'mkdir -p ariel && tar -xz -C ariel'
-          ssh_vm "cd ariel && bash infra/trocar-versao.sh '$IMAGEM'"
+          chave=$(mktemp); conhecidos=$(mktemp); trap 'rm -f "$chave" "$conhecidos"' EXIT
+          printf '%s\n' "$CHAVE" > "$chave"; printf '%s\n' "$HOST_CONHECIDO" > "$conhecidos"
+          ssh_vm() { ssh -i "$chave" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$conhecidos" "$VM" "$@"; }
+          ssh_vm 'gunzip | docker load' < pacote/imagem.tar.gz
+          ssh_vm 'mkdir -p ariel && tar -xz -C ariel' < pacote/infra.tar.gz
+          ssh_vm "cd ariel && bash infra/trocar-versao.sh 'ariel:$GITHUB_SHA'"
       - name: Publicar o front na Cloudflare
-        working-directory: frontend
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           API_ORIGEM: ${{ vars.API_ORIGEM }}
           URL_FRONT: ${{ vars.URL_FRONT }}
         run: |
-          npm ci
-          npm run build
-          npx wrangler deploy --var "API_ORIGEM:$API_ORIGEM"
+          mkdir front && tar -xzf pacote/front.tar.gz -C front && cd front
+          npx --yes "wrangler@$(cat ../pacote/wrangler)" deploy --var "API_ORIGEM:$API_ORIGEM"
           for _ in $(seq 1 20); do
             [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL_FRONT/api/csrf")" = 204 ] && exit 0
             sleep 5

@@ -9,15 +9,25 @@ services:
     <<: *comum
     image: postgres:16
     environment:
-      POSTGRES_USER: ariel_dono
-      POSTGRES_PASSWORD: ${ARIEL_MIGRACAO_SENHA:?}
+      POSTGRES_PASSWORD: ${ARIEL_SUPERUSUARIO_SENHA:?}
       POSTGRES_DB: ariel
+      ARIEL_MIGRACAO_SENHA: ${ARIEL_MIGRACAO_SENHA:?}
       ARIEL_BANCO_SENHA: ${ARIEL_BANCO_SENHA:?}
     volumes:
       - dados:/var/lib/postgresql/data
       - ./criar-papel.sh:/docker-entrypoint-initdb.d/criar-papel.sh:ro
-    healthcheck: {test: [CMD, pg_isready, -U, ariel_dono, -d, ariel], interval: 5s, retries: 20}
+    healthcheck: {test: [CMD, pg_isready, -U, postgres, -d, ariel, -h, 127.0.0.1], interval: 5s, retries: 20}
     mem_limit: 768m
+
+  migracao:   # só ela conhece a senha do dono do esquema; roda e termina
+    image: flyway/flyway:11
+    depends_on: {postgres: {condition: service_healthy}}
+    command: migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/ariel
+      FLYWAY_USER: ariel_dono
+      FLYWAY_PASSWORD: ${ARIEL_MIGRACAO_SENHA:?}
+    volumes: [../src/main/resources/db/migration:/flyway/sql:ro]
 
   rabbitmq:
     <<: *comum
@@ -39,14 +49,13 @@ services:
     image: ${ARIEL_IMAGEM:-ariel:local}
     build: {context: .., dockerfile: Dockerfile}
     depends_on:
-      postgres: {condition: service_healthy}
+      migracao: {condition: service_completed_successfully}
       rabbitmq: {condition: service_healthy}
     environment:
       ARIEL_BANCO_URL: jdbc:postgresql://postgres:5432/ariel
       ARIEL_BANCO_USUARIO: ariel_app
       ARIEL_BANCO_SENHA: ${ARIEL_BANCO_SENHA:?}
-      ARIEL_MIGRACAO_USUARIO: ariel_dono
-      ARIEL_MIGRACAO_SENHA: ${ARIEL_MIGRACAO_SENHA:?}
+      SPRING_FLYWAY_ENABLED: "false"
       ARIEL_RABBIT_HOST: rabbitmq
       ARIEL_RABBIT_USUARIO: ariel
       ARIEL_RABBIT_SENHA: ${ARIEL_RABBIT_SENHA:?}
@@ -56,7 +65,7 @@ services:
       ARIEL_OPERADOR_SENHA: ${ARIEL_OPERADOR_SENHA:?}
     env_file: [{path: webhooks.env, required: false}]   # ARIEL_WEBHOOK_SEGREDOS_<id da transportadora>
     healthcheck:
-      test: [CMD-SHELL, "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      test: [CMD, bash, -c, "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
       interval: 10s
       retries: 30
     ports: ["127.0.0.1:8081:8081"]

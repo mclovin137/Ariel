@@ -52,8 +52,9 @@ public class Cenario {
         return id;
     }
 
-    public NotaFiscal nota() {
-        return new NotaFiscal("12345678000195", 1, SEQUENCIA.incrementAndGet());
+    /** Nota emitida pelo próprio cliente. */
+    public NotaFiscal nota(long clienteId) {
+        return new NotaFiscal(cadastros.cliente(clienteId).orElseThrow().cnpj(), 1, SEQUENCIA.incrementAndGet());
     }
 
     public Embarque embarque(long clienteId, Rota rota, NotaFiscal nota) {

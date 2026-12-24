@@ -1,5 +1,6 @@
 package br.ariel.acesso;
 
+import jakarta.servlet.DispatcherType;
 import java.time.Clock;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
@@ -34,6 +35,7 @@ class SegurancaConfig {
     SecurityFilterChain seguranca(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(r -> r
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()   // o erro mantém o próprio status
                         .requestMatchers(WEBHOOKS, "/api/csrf").permitAll()   // o webhook confere a própria assinatura
                         .anyRequest().authenticated())
                 .csrf(c -> c.spa().ignoringRequestMatchers(WEBHOOKS))

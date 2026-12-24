@@ -12,10 +12,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
+import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.function.IntFunction;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -73,6 +75,26 @@ class AcessoTest {
     }
 
     @Test
+    void limiteValeParaCaminhoCodificadoEPorConta() throws Exception {
+        assertEquals(429, ultimoDe(11, "/api/login", i -> "10.9.9.1", i -> "x" + i + "@y.test"));
+        assertEquals(429, ultimoDe(11, "/api/%6cogin", i -> "10.9.9.2", i -> "x" + i + "@y.test"));
+        assertEquals(429, ultimoDe(31, "/api/login", i -> "10.9.8." + i, i -> "alvo@y.test"));
+    }
+
+    private int ultimoDe(int vezes, String caminho, IntFunction<String> ip, IntFunction<String> conta) throws Exception {
+        int status = 0;
+        for (int i = 1; i <= vezes; i++) {
+            String endereco = ip.apply(i);
+            status = http.perform(post(URI.create(caminho)).with(csrf()).with(r -> {
+                r.setRemoteAddr(endereco);
+                return r;
+            }).param("username", conta.apply(i)).param("password", "errada")).andReturn().getResponse().getStatus();
+            assertEquals(i == vezes ? 429 : 401, status);
+        }
+        return status;
+    }
+
+    @Test
     void limitaTentativasPorEnderecoEJanela() {
         var agora = new Instant[] {Instant.EPOCH};
         var limite = new LimiteDeLogin(new Clock() {
@@ -92,11 +114,11 @@ class AcessoTest {
             }
         });
         for (int i = 0; i < 10; i++) {
-            assertTrue(limite.permitir("a"));
+            assertTrue(limite.permitir("a", 10));
         }
-        assertFalse(limite.permitir("a"));
-        assertTrue(limite.permitir("b"));
+        assertFalse(limite.permitir("a", 10));
+        assertTrue(limite.permitir("b", 10));
         agora[0] = agora[0].plus(Duration.ofSeconds(61));
-        assertTrue(limite.permitir("a"));
+        assertTrue(limite.permitir("a", 10));
     }
 }

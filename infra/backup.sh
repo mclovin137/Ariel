@@ -2,6 +2,7 @@
 # Backup do banco das variáveis PG*. Uso: backup.sh <pasta> ; guarda os 14 mais novos.
 # Com ARIEL_BACKUP_DESTINO (destino do rclone), copia para fora da VM; sem isso, avisa e termina com erro.
 set -euo pipefail
+umask 077   # o arquivo tem hashes de senha; use um destino cifrado do rclone
 pasta=${1:?informe a pasta}
 mkdir -p "$pasta"
 arquivo="$pasta/ariel-$(date -u +%Y%m%dT%H%M%SZ).dump"

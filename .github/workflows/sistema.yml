@@ -36,6 +36,7 @@ jobs:
             echo "ARIEL_DOMINIO=http://127.0.0.1"
             echo "ARIEL_EMAIL_TLS=ci@ariel.test"
             echo "ARIEL_SEGREDO_FRONT=$(segredo)"
+            echo "ARIEL_SUPERUSUARIO_SENHA=$(segredo)"
             echo "ARIEL_MIGRACAO_SENHA=$(segredo)"
             echo "ARIEL_BANCO_SENHA=$(segredo)"
             echo "ARIEL_RABBIT_SENHA=$(segredo)"

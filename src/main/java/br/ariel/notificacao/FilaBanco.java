@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 class FilaBanco implements Fila, AutoCloseable {
 
     private final Entregador entregador;
-    private final ExecutorService executor = Executors.newFixedThreadPool(4);
+    private final ExecutorService executor = Executors.newFixedThreadPool(16);
 
     FilaBanco(Entregador entregador) {
         this.entregador = entregador;

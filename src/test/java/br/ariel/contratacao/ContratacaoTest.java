@@ -94,7 +94,7 @@ class ContratacaoTest {
         cenario.transportadora("Sul", rota, 50, 5);
         long dono = cenario.cliente("Dono");
         long curioso = cenario.cliente("Curioso");
-        var embarque = cenario.embarque(dono, rota, cenario.nota());
+        var embarque = cenario.embarque(dono, rota, cenario.nota(dono));
         for (String caminho : List.of("/api/embarques/" + embarque.id(), "/api/embarques/" + embarque.id() + "/cte.xml",
                 "/api/cotacoes/" + embarque.cotacaoId(), "/api/cotacoes/" + embarque.cotacaoId() + "/conferencia")) {
             http.perform(get(caminho).with(Sessoes.cliente(curioso))).andExpect(status().isNotFound());
@@ -124,7 +124,7 @@ class ContratacaoTest {
         var rota = new Rota("PA", "AP");
         cenario.transportadora("Norte", rota, 50, 5);
         long cliente = cenario.cliente("Loja");
-        var nota = cenario.nota();
+        var nota = cenario.nota(cliente);
         cenario.embarque(cliente, rota, nota);
         assertThrows(IllegalStateException.class, () -> cenario.embarque(cliente, rota, nota));
         Cenario.entrarComo(cliente);
@@ -137,6 +137,31 @@ class ContratacaoTest {
     }
 
     @Test
+    void clienteNaoRegistraNotaDeOutro() {
+        var rota = new Rota("AL", "SE");
+        cenario.transportadora("Nota", rota, 50, 5);
+        long dono = cenario.cliente("Dono");
+        long curioso = cenario.cliente("Curioso");
+        var notaDoDono = cenario.nota(dono);
+        assertThrows(IllegalArgumentException.class, () -> cenario.embarque(curioso, rota, notaDoDono));
+        assertEquals(dono, cenario.embarque(dono, rota, notaDoDono).clienteId());
+    }
+
+    @Test
+    void cotacaoVencidaNaoEContratada() {
+        var rota = new Rota("PR", "SC");
+        cenario.transportadora("Vence", rota, 50, 5);
+        long cliente = cenario.cliente("Loja");
+        Cenario.entrarComo(cliente);
+        var c = contratacao.cotar(null, rota, new Carga(1, 0, 0), Contratacao.PESOS_PADRAO);
+        var velha = new Cotacao(c.id(), c.clienteId(), c.rota(), c.carga(), c.opcoes(), c.semResposta(), c.versaoRegra(),
+                c.criadaEm().minus(java.time.Duration.ofDays(8)));
+        var notas = List.of(cenario.nota(cliente));
+        long certa = c.opcoes().getFirst().transportadoraId();
+        assertThrows(IllegalStateException.class, () -> contratacao.contratar(velha, certa, null, notas));
+    }
+
+    @Test
     void desempenhoSoContaComCincoEntregas() {
         var rota = new Rota("CE", "RN");
         cenario.transportadora("Pontual", rota, 50, 5);
@@ -145,7 +170,7 @@ class ContratacaoTest {
             Cenario.entrarComo(cliente);
             assertEquals(null, contratacao.cotar(null, rota, new Carga(1, 0, 0), Contratacao.PESOS_PADRAO).opcoes()
                     .getFirst().desempenhoBp());
-            contratacao.registrarDesfecho(cenario.embarque(cliente, rota, cenario.nota()).id(), i > 0);
+            contratacao.registrarDesfecho(cenario.embarque(cliente, rota, cenario.nota(cliente)).id(), i > 0);
         }
         Cenario.entrarComo(cliente);
         assertEquals(8_000, contratacao.cotar(null, rota, new Carga(1, 0, 0), Contratacao.PESOS_PADRAO).opcoes()
@@ -159,7 +184,7 @@ class ContratacaoTest {
 
     private org.springframework.test.web.servlet.ResultActions contratar(long cliente, Cotacao cotacao,
             long transportadora, String motivo) throws Exception {
-        var nota = cenario.nota();
+        var nota = cenario.nota(cliente);
         return http.perform(post("/api/embarques").with(Sessoes.cliente(cliente)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("""
                         {"cotacaoId": "%s", "transportadoraId": %d, "justificativa": %s,
