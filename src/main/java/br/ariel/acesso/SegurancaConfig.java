@@ -1,8 +1,10 @@
 package br.ariel.acesso;
 
 import java.time.Clock;
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -19,6 +21,14 @@ class SegurancaConfig {
 
     static final String LOGIN = "/api/login";
     private static final String WEBHOOKS = "/webhooks/**";
+
+    /** Saúde e métricas ficam na porta de gestão, que não sai da máquina; o Caddy só repassa /api e /webhooks. */
+    @Bean
+    @Order(1)
+    SecurityFilterChain gestao(HttpSecurity http) throws Exception {
+        return http.securityMatcher(EndpointRequest.toAnyEndpoint())
+                .authorizeHttpRequests(r -> r.anyRequest().permitAll()).build();
+    }
 
     @Bean
     SecurityFilterChain seguranca(HttpSecurity http) throws Exception {

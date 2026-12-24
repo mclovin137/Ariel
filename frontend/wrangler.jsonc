@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ariel",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "dist/ariel-front/browser",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // API_ORIGEM (ex.: https://ariel-api.duckdns.org) entra por --var no deploy.
+  // ARIEL_SEGREDO_FRONT entra por `wrangler secret put` e é o mesmo do Caddy.
+  "observability": { "enabled": true }
+}

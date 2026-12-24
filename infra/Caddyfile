@@ -1,0 +1,33 @@
+{
+	email {$ARIEL_EMAIL_TLS}
+}
+
+{$ARIEL_DOMINIO} {
+	# /api só responde ao Worker, que prova a origem com o segredo compartilhado.
+	@front {
+		path /api/*
+		header X-Ariel-Origem {$ARIEL_SEGREDO_FRONT}
+	}
+	handle @front {
+		request_body {
+			max_size 3MB
+		}
+		reverse_proxy {$ARIEL_APP:ariel:8080} {
+			header_up X-Forwarded-For {http.request.header.X-Ariel-Ip}
+			header_up -X-Ariel-Origem
+			header_up -X-Ariel-Ip
+		}
+	}
+
+	# Transportadoras chamam direto; a aplicação confere a assinatura.
+	handle /webhooks/* {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy {$ARIEL_APP:ariel:8080}
+	}
+
+	handle {
+		respond 404
+	}
+}

@@ -1,0 +1,21 @@
+/* Ajustes do Ariel sobre o padrão visual do Puck (design/). */
+body { margin: 0; }
+main { max-width: var(--largura-conteudo); margin: 0 auto; padding: var(--espaco-5) var(--espaco-4) var(--espaco-8); display: grid; gap: var(--espaco-5); }
+main > * { display: grid; gap: var(--espaco-5); min-width: 0; }
+main > * > * { min-width: 0; }
+router-outlet, ar-escolha-cliente:empty { display: none !important; }
+h1 { margin: 0; font-size: var(--texto-2xl); }
+h2 { margin: 0; font-size: var(--texto-xl); }
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-2) var(--espaco-4); padding: var(--espaco-3) var(--espaco-4); background: var(--cor-superficie); border-bottom: 1px solid var(--cor-borda); }
+.barra strong { font-size: var(--texto-lg); }
+.barra nav { display: flex; flex-wrap: wrap; gap: var(--espaco-1); flex: 1; }
+.barra nav a { display: inline-flex; align-items: center; min-height: var(--altura-controle); padding: 0 var(--espaco-3); border-radius: var(--raio-md); color: var(--cor-texto); text-decoration: none; }
+.barra nav a.ativo { background: var(--cor-superficie-2); font-weight: 700; }
+.campos { display: grid; gap: var(--espaco-4); grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); align-items: end; }
+.numero { font-variant-numeric: tabular-nums; text-align: right !important; }
+.aviso-erro { margin: 0; color: var(--cor-erro); font-weight: 600; }
+.mapa { height: 24rem; border-radius: var(--raio-lg); border: 1px solid var(--cor-borda); z-index: 0; }
+.linha-tempo { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espaco-3); }
+.linha-tempo li { padding-left: var(--espaco-4); border-left: 3px solid var(--cor-primaria-texto); }
+.linha-tempo small { color: var(--cor-texto-suave); }
+.estreito { max-width: 26rem; }

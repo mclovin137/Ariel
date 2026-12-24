@@ -2,6 +2,7 @@ package br.ariel.contratacao;
 
 import br.ariel.acesso.Cadastros.Cliente;
 import br.ariel.tarifacao.Transportadora;
+import java.io.InputStream;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.math.BigDecimal;
@@ -19,6 +20,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import javax.xml.XMLConstants;
 import javax.xml.crypto.MarshalException;
 import javax.xml.crypto.dsig.CanonicalizationMethod;
@@ -48,6 +50,9 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.bootstrap.DOMImplementationRegistry;
+import org.w3c.dom.ls.DOMImplementationLS;
+import org.w3c.dom.ls.LSInput;
 import org.xml.sax.SAXException;
 
 /**
@@ -76,9 +81,8 @@ class EmissorCte {
     EmissorCte() throws SAXException, GeneralSecurityException, OperatorCreationException {
         var fabrica = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
         fabrica.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-        // Os includes só podem sair do próprio pacote da aplicação, nunca da rede.
-        fabrica.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "file,jar:file,jar:nested");
-        esquema = fabrica.newSchema(EmissorCte.class.getResource("/xsd/cte-4.00/cte_v4.00.xsd"));
+        fabrica.setResourceResolver(EmissorCte::resolver);
+        esquema = fabrica.newSchema(new StreamSource(abrir("cte_v4.00.xsd")));
         var gerador = KeyPairGenerator.getInstance("RSA");
         gerador.initialize(2048);
         chaves = gerador.generateKeyPair();
@@ -87,6 +91,23 @@ class EmissorCte {
         certificado = new JcaX509CertificateConverter().getCertificate(new JcaX509v3CertificateBuilder(nome,
                 BigInteger.ONE, Date.from(inicio), Date.from(inicio.plus(Duration.ofDays(365))), nome,
                 chaves.getPublic()).build(new JcaContentSignerBuilder("SHA256withRSA").build(chaves.getPrivate())));
+    }
+
+    /** Resolve os {@code include} do esquema dentro da aplicação. Nada é buscado na rede. */
+    private static LSInput resolver(String tipo, String namespace, String publicId, String systemId, String base) {
+        try {
+            var fabrica = (DOMImplementationLS) DOMImplementationRegistry.newInstance().getDOMImplementation("LS");
+            var entrada = fabrica.createLSInput();
+            entrada.setSystemId(systemId);
+            entrada.setByteStream(abrir(systemId.substring(systemId.lastIndexOf('/') + 1)));
+            return entrada;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("leitor de XML indisponível", e);
+        }
+    }
+
+    private static InputStream abrir(String arquivo) {
+        return Objects.requireNonNull(EmissorCte.class.getResourceAsStream("/xsd/cte-4.00/" + arquivo), arquivo);
     }
 
     Autorizado emitir(Dados d) {

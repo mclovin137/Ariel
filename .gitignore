@@ -1,5 +1,6 @@
 # Puck: segredos e artefatos locais
 .env
+infra/webhooks.env
 .env.*
 !.env.example
 relatorio/
@@ -12,3 +13,4 @@ coverage/
 target/
 node_modules/
 .venv/
+dados/
