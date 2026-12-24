@@ -1,7 +1,20 @@
 #!/usr/bin/env bash
-# security-review (Java/Maven): vulnerabilidades de dependências (OWASP). Defina NVD_API_KEY no CI (sem ela a base demora e falha).
+# Vulnerabilidades em dependências Java e npm pela base OSV, sem chave externa. Reprova severidade alta ou crítica.
+# Substitui o OWASP Dependency-Check do template, que exige NVD_API_KEY e a exporia na linha de comando.
 set -euo pipefail
-command -v mvn >/dev/null || { echo "mvn ausente" >&2; exit 1; }
-: "${DEPCHECK_VERSION:?fixe a versão do dependency-check-maven}" "${NVD_API_KEY:?defina NVD_API_KEY como secret}"
-# Aviso: -DnvdApiKey fica visível na lista de processos e em `mvn -X`; prefira settings.xml/variável de ambiente suportada pela sua versão.
-mvn -B -ntp "org.owasp:dependency-check-maven:${DEPCHECK_VERSION}:check" -DfailBuildOnCVSS=7 -DnvdApiKey="$NVD_API_KEY"
+saida=$(mktemp)
+trap 'rm -f "$saida"' EXIT
+rc=0
+docker run --rm -v "$PWD:/src:ro" ghcr.io/google/osv-scanner:v1.9.2 -r --format json /src > "$saida" || rc=$?
+[ "$rc" -le 1 ] || { echo "osv-scanner falhou (rc=$rc)" >&2; exit "$rc"; }
+python3 -I - "$saida" <<'PY'
+import json, sys
+achados = [(p["package"]["name"], p["package"]["version"], g["ids"], float(g.get("max_severity") or 0))
+           for r in json.load(open(sys.argv[1])).get("results", []) for p in r["packages"] for g in p.get("groups", [])]
+for a in achados:
+    print(*a)
+# Sem nota publicada conta como alta: ausência de nota não prova baixo risco.
+graves = [a for a in achados if a[3] >= 7 or a[3] == 0]
+print(f"{len(achados)} vulnerabilidade(s), {len(graves)} grave(s)")
+sys.exit(1 if graves else 0)
+PY
