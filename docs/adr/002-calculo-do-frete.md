@@ -12,4 +12,6 @@ Status: aceita em 24/12/2026.
 - O que falta para o frete mínimo vira um item próprio, então a soma dos itens é sempre o total.
 - O resultado leva a versão da tabela e a versão da regra.
 
+- Uma cotação pode ser contratada por 7 dias. O prazo foi escolhido aqui e o dono pode mudar.
+
 **Consequências.** Mudar qualquer regra exige uma nova `VERSAO_REGRA` e manter a anterior.
