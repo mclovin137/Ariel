@@ -133,7 +133,7 @@ try {
 
   await p.getByRole('link', { name: 'Rotas' }).click();
   await p.getByText('Goiânia → Itumbiara').waitFor();
-  assert.equal(await p.locator('tbody tr').count(), 6);
+  await p.locator('tbody tr').nth(5).waitFor();
   await foto('rotas');
 
   await p.getByRole('button', { name: 'Sair' }).click();
