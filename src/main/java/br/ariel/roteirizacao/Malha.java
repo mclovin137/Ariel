@@ -2,6 +2,7 @@ package br.ariel.roteirizacao;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,26 @@ public final class Malha {
             maxima = Math.max(maxima, (double) e.metros() / e.segundos());
         }
         this.velocidadeMaxima = maxima;
+    }
+
+    List<Cidade> cidades() {
+        return cidades;
+    }
+
+    Cidade cidade(String sigla) {
+        return cidades.get(indice(sigla));
+    }
+
+    /** Soma uma medida ao longo do caminho, usando em cada trecho a estrada que o critério da busca escolheria. */
+    long somar(List<String> caminho, Criterio medida, Criterio criterioDaBusca) {
+        long total = 0;
+        for (int i = 1; i < caminho.size(); i++) {
+            int destino = indice(caminho.get(i));
+            total += vizinhos(indice(caminho.get(i - 1))).stream().filter(a -> a.destino() == destino)
+                    .map(Aresta::estrada).min(Comparator.comparingLong(criterioDaBusca::custo)).map(medida::custo)
+                    .orElseThrow();
+        }
+        return total;
     }
 
     int tamanho() {
