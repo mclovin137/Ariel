@@ -1,6 +1,6 @@
 # Roadmap
 
-Fonte do escopo: documento “Ariel: arquitetura e roadmap”. Cada etapa é uma versão. Task só fica `concluída` após o merge em `dev` com a CI rápida verde; `local` significa escrita e testada fora da CI.
+Fonte do escopo: documento “Ariel: arquitetura e roadmap”. Cada etapa é uma versão. Task só fica `concluída` após o merge em `dev` com a CI rápida verde; `em PR` significa testada e aguardando merge.
 
 ## v0.1.0 — Etapa 0: fundação e deploy · em andamento
 
@@ -8,13 +8,15 @@ Aceite: um commit chega sozinho à URL pública, e uma violação de módulo pro
 
 | # | Task | Conclusão | Status |
 |---|---|---|---|
-| 0.1 | Repositório, template do Puck, README, licença e ADRs | PR integrado em `dev` | local |
-| 0.2 | Seis módulos e teste de modularidade | `mvn verify` verde | local |
-| 0.3 | Um esquema por módulo no PostgreSQL | `scripts/teste/banco.sh` | local |
+| 0.1 | Repositório, template do Puck, README, licença e ADRs | PR integrado em `dev` | em PR |
+| 0.2 | Seis módulos e teste de modularidade | `mvn verify` verde | em PR |
+| 0.3 | Um esquema por módulo no PostgreSQL | `scripts/teste/banco.sh` | concluída |
 | 0.4 | CI com build, testes e imagem Arm | Execução verde no GitHub | parcial: falta a imagem Arm |
 | 0.5 | VM, com a memória usada registrada | Número neste arquivo | pendente: conta Oracle |
 | 0.6 | Angular na Cloudflare chamando a API | URL pública responde | pendente: conta Cloudflare |
 | 0.7 | Deploy e backup automáticos | Restauração testada | pendente |
+
+**Pendências da revisão de segurança:** exigir `gate-rapida` e `auditoria` em `dev` e `gate` em `main` (configuração do GitHub, só o dono); fixar `postgres:16` por digest; a aplicação deve usar um papel que não seja dono do esquema (entra com a task 1.4).
 
 ## v0.2.0 — Etapa 1: tarifação · em andamento
 
@@ -22,9 +24,9 @@ Aceite: as propriedades do frete passam; buraco e sobreposição são recusados.
 
 | # | Task | Conclusão | Status |
 |---|---|---|---|
-| 1.1 | Cálculo com peso de corte | `CalculadoraFreteTest` | local |
-| 1.2 | Validação das faixas e CSV | `FaixasPesoTest` | local |
-| 1.3 | Tabelas imutáveis e troca de vigência no banco | `scripts/teste/banco.sh` | local |
+| 1.1 | Cálculo com peso de corte | `CalculadoraFreteTest` | em PR |
+| 1.2 | Validação das faixas e CSV | `FaixasPesoTest` | em PR |
+| 1.3 | Tabelas imutáveis e troca de vigência no banco | `scripts/teste/banco.sh` | concluída |
 | 1.4 | Serviço e API de cadastro e publicação | Teste com PostgreSQL real | pendente |
 
 ## Etapas seguintes

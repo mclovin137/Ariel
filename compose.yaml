@@ -1,0 +1,9 @@
+services:
+  postgres:
+    image: postgres:16
+    environment: {POSTGRES_USER: ariel, POSTGRES_PASSWORD: ariel, POSTGRES_DB: ariel}  # só desenvolvimento local
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [dados:/var/lib/postgresql/data]
+    healthcheck: {test: [CMD, pg_isready, -U, ariel], interval: 2s, retries: 20}
+volumes:
+  dados:
