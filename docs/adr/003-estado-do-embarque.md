@@ -1,6 +1,6 @@
 # ADR 003: estado do embarque por precedência
 
-Status: proposta; o dono precisa confirmar a tabela de códigos e a ordem dos estados finais.
+Status: aceita em 24/12/2026. O dono confirmou a tabela de códigos.
 
 **Contexto.** Webhook e OCOREN chegam fora de ordem e repetidos. Qualquer ordem precisa dar o mesmo estado final.
 

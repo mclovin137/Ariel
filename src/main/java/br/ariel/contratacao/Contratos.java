@@ -107,6 +107,14 @@ class Contratos {
                 .params(n.cnpjEmissor(), n.serie(), n.numero()).query(Embarque.class).optional();
     }
 
+    /** Número da nota em qualquer série e emissor; {@code clienteId} nulo procura em todos. */
+    List<Embarque> porNumeroDaNota(long numero, Long clienteId) {
+        return jdbc.sql(EMBARQUE + """
+                 where id in (select embarque_id from contratacao.embarque_nota where numero = :n)
+                   and (cast(:c as bigint) is null or cliente_id = :c) order by id desc limit 20""")
+                .param("n", numero).param("c", clienteId).query(Embarque.class).list();
+    }
+
     /** {@code clienteId} nulo lista todos. */
     List<Embarque> embarques(Long clienteId) {
         return jdbc.sql(EMBARQUE + " where cast(:c as bigint) is null or cliente_id = :c order by id desc limit 200")
