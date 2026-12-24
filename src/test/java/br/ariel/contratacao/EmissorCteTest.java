@@ -1,0 +1,42 @@
+package br.ariel.contratacao;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import br.ariel.acesso.Cadastros;
+import br.ariel.tarifacao.Tarifacao;
+import br.ariel.tarifacao.Transportadora;
+import java.time.ZonedDateTime;
+import org.junit.jupiter.api.Test;
+
+class EmissorCteTest {
+
+    private static final ZonedDateTime EMISSAO = ZonedDateTime.of(2026, 12, 24, 10, 0, 0, 0, Tarifacao.FUSO);
+
+    @Test
+    void xmlPassaNoEsquemaOficialParaTodasAsUfsComCnpjAlfanumerico() throws Exception {
+        var emissor = new EmissorCte();
+        for (var uf : Uf.values()) {
+            var cte = emissor.emitir(dados("12ABC34501DE35", uf, Uf.SP));
+            assertDoesNotThrow(() -> emissor.validar(cte.xml()));
+            assertTrue(cte.xml().contains("Id=\"CTe" + cte.chave().valor() + "\""));
+            assertEquals("12ABC34501DE35", cte.chave().valor().substring(6, 20));
+        }
+    }
+
+    @Test
+    void esquemaRecusaXmlAlteradoEEntidadeExterna() throws Exception {
+        var emissor = new EmissorCte();
+        String xml = emissor.emitir(dados("12345678000195", Uf.GO, Uf.GO)).xml();
+        assertThrows(IllegalStateException.class, () -> emissor.validar(xml.replace("<CFOP>5353</CFOP>", "")));
+        assertThrows(IllegalStateException.class, () -> emissor.validar(
+                "<!DOCTYPE x SYSTEM \"http://exemplo.invalid/x.dtd\">" + xml));
+    }
+
+    private static EmissorCte.Dados dados(String cnpj, Uf origem, Uf destino) {
+        return new EmissorCte.Dados(new Transportadora(1, cnpj, "Ventania"),
+                new Cadastros.Cliente(1, "98ZYX76501DE10", "Loja"), origem, destino, 51_690, 380, 4_500_000, 7, EMISSAO);
+    }
+}
