@@ -1,0 +1,15 @@
+{
+  "versao": 1,
+  "raizes": {"java": ["src/main/java"]},
+  "regras": [
+    {"id": "RA-001", "fonte": "docs/adr/001-monolito-modular.md",
+     "de": ["src/main/java/br/ariel/tarifacao/**", "src/main/java/br/ariel/roteirizacao/**"],
+     "nao_importa": ["src/main/java/br/ariel/contratacao/**", "src/main/java/br/ariel/rastreamento/**", "src/main/java/br/ariel/notificacao/**"]},
+    {"id": "RA-002", "fonte": "docs/adr/001-monolito-modular.md",
+     "de": ["src/main/java/br/ariel/contratacao/**"],
+     "nao_importa": ["src/main/java/br/ariel/rastreamento/**", "src/main/java/br/ariel/notificacao/**"]},
+    {"id": "RA-003", "fonte": "docs/adr/001-monolito-modular.md",
+     "de": ["src/main/java/br/ariel/rastreamento/**"],
+     "nao_importa": ["src/main/java/br/ariel/tarifacao/**", "src/main/java/br/ariel/roteirizacao/**", "src/main/java/br/ariel/notificacao/**"]}
+  ]
+}
