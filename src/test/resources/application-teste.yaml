@@ -1,0 +1,5 @@
+ariel:
+  fila: banco
+  operador: {email: operador@ariel.test, senha: senha-so-de-teste}
+  notificacao: {permitir-destino-interno: true, intervalo: 100ms}
+  eventos.intervalo: 200ms
