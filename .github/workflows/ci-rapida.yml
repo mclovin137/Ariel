@@ -97,10 +97,13 @@ jobs:
           PUCK_NODE_DEPS_PREINSTALLED: "true"
         run: scripts/ci/test-review.sh
 
+  sistema:
+    uses: ./.github/workflows/sistema.yml
+
   gate-rapida:
     name: gate-rapida
     if: ${{ always() }}
-    needs: [testes-e-segredos]
+    needs: [testes-e-segredos, sistema]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -109,4 +112,4 @@ jobs:
       - name: Exigir todos os checks
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: python3 scripts/ci/verificar-gate.py testes-e-segredos
+        run: python3 scripts/ci/verificar-gate.py testes-e-segredos sistema

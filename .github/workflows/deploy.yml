@@ -1,0 +1,90 @@
+# Publica a main na VM e na Cloudflare. Fica desligado até o dono criar a variável ARIEL_DEPLOY=ligado
+# (Settings > Secrets and variables > Actions). O passo a passo está em docs/operacao.md.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency: {group: deploy, cancel-in-progress: false}
+
+jobs:
+  ci:
+    if: vars.ARIEL_DEPLOY == 'ligado'
+    uses: ./.github/workflows/ci.yml
+
+  # As compilações rodam sem segredos e em máquinas separadas: um pacote malicioso não alcança a chave nem a imagem.
+  imagem:
+    needs: ci
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: {persist-credentials: false}
+      - run: |
+          docker build -t "ariel:$GITHUB_SHA" .
+          docker save "ariel:$GITHUB_SHA" | gzip > imagem.tar.gz
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: {name: imagem, path: imagem.tar.gz, retention-days: 3}
+
+  front:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 22, package-manager-cache: false}
+      - run: cd frontend && npm ci && npm run build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: {name: front, path: frontend/dist, retention-days: 3}
+
+  publicar:
+    needs: [imagem, front]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: producao   # restrinja este environment à branch main
+    permissions: {actions: read, contents: read}
+    steps:
+      # infra, worker e wrangler.jsonc vêm do repositório; das compilações entram só a imagem e o dist.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 22, package-manager-cache: false}
+      - name: Baixar o que foi compilado
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name imagem --dir "$RUNNER_TEMP"
+          gh run download "$GITHUB_RUN_ID" --name front --dir frontend/dist
+      - name: Enviar e trocar de versão na VM
+        env:
+          CHAVE: ${{ secrets.VM_CHAVE_SSH }}
+          HOST_CONHECIDO: ${{ secrets.VM_HOST_CONHECIDO }}
+          VM: ${{ secrets.VM_USUARIO_E_HOST }}
+        run: |
+          chave=$(mktemp); conhecidos=$(mktemp); trap 'rm -f "$chave" "$conhecidos"' EXIT
+          printf '%s\n' "$CHAVE" > "$chave"; printf '%s\n' "$HOST_CONHECIDO" > "$conhecidos"
+          ssh_vm() { ssh -i "$chave" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$conhecidos" "$VM" "$@"; }
+          ssh_vm 'gunzip | docker load' < "$RUNNER_TEMP/imagem.tar.gz"
+          tar -cz infra src/main/resources/db/migration | ssh_vm 'mkdir -p ariel && tar -xz -C ariel'
+          ssh_vm "cd ariel && bash infra/trocar-versao.sh 'ariel:$GITHUB_SHA'"
+      - name: Instalar o wrangler pelo lockfile, sem scripts e sem segredos
+        run: cd frontend && npm ci --ignore-scripts
+      - name: Publicar o front na Cloudflare
+        working-directory: frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_ORIGEM: ${{ vars.API_ORIGEM }}
+          URL_FRONT: ${{ vars.URL_FRONT }}
+        run: |
+          npx --no-install wrangler deploy --var "API_ORIGEM:$API_ORIGEM"
+          for _ in $(seq 1 20); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL_FRONT/api/csrf")" = 204 ] && exit 0
+            sleep 5
+          done
+          echo "o front publicado não alcança a API" >&2; exit 1
