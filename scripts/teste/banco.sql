@@ -23,8 +23,8 @@ create function pg_temp.tabela(v int, inicio date) returns bigint language sql a
   returning id $$;
 
 insert into tarifacao.transportadora (cnpj, nome) values ('12ABC34501DE35', 'Ventania Express');
-select pg_temp.tabela(1, '2026-01-01') as t1 \gset
-select pg_temp.tabela(2, '2026-07-01') as t2 \gset
+select pg_temp.tabela(1, current_date - 100) as t1 \gset
+select pg_temp.tabela(2, current_date + 10) as t2 \gset
 
 insert into tarifacao.faixa_peso values (:t1, '[0,100)', 95), (:t1, '[200,500)', 78);
 select pg_temp.recusa(format('update tarifacao.tabela_frete set publicada = true where id = %s', :t1),
@@ -40,23 +40,28 @@ update tarifacao.tabela_frete set publicada = true where id = :t1;
 select pg_temp.recusa(format('update tarifacao.tabela_frete set frete_minimo = 1 where id = %s', :t1), 'imutável');
 select pg_temp.recusa(format('update tarifacao.tabela_frete set publicada = false where id = %s', :t1), 'imutável');
 select pg_temp.recusa(format('delete from tarifacao.tabela_frete where id = %s', :t1), 'não pode ser apagada');
-select pg_temp.recusa(format('update tarifacao.faixa_peso set valor_kg = 1 where tabela_id = %s', :t1), 'imutáveis');
+select pg_temp.recusa(format('update tarifacao.faixa_peso set valor_kg = 1 where tabela_id = %s', :t1), 'imutável');
 select pg_temp.recusa(format('update tarifacao.faixa_peso set tabela_id = %s where tabela_id = %s', :t1, :t2),
-                      'imutáveis');
+                      'imutável');
 select pg_temp.recusa(format('update tarifacao.tabela_frete set publicada = true where id = %s', :t2),
                       'vigencia_sem_conflito');
 
+select pg_temp.recusa(format('update tarifacao.tabela_frete set vigencia = daterange(lower(vigencia), current_date - 1) where id = %s',
+                             :t1), 'imutável');
+select pg_temp.recusa('truncate tarifacao.faixa_peso', 'truncate não é permitido');
+select pg_temp.recusa('truncate tarifacao.tabela_frete cascade', 'truncate não é permitido');
+
 -- Publicar a versão 2: encerra a vigência anterior e publica a nova, na mesma transação.
-update tarifacao.tabela_frete set vigencia = daterange(lower(vigencia), '2026-07-01') where id = :t1;
+update tarifacao.tabela_frete set vigencia = daterange(lower(vigencia), current_date + 10) where id = :t1;
 update tarifacao.tabela_frete set publicada = true where id = :t2;
 select pg_temp.recusa(format('update tarifacao.tabela_frete set vigencia = daterange(lower(vigencia), null) where id = %s',
                              :t1), 'imutável');
 
 do $$ begin
   if (select array_agg(versao order by versao) from tarifacao.tabela_frete
-       where publicada and vigencia @> date '2026-06-30') <> array[1]
+       where publicada and vigencia @> current_date + 9) <> array[1]
      or (select array_agg(versao order by versao) from tarifacao.tabela_frete
-       where publicada and vigencia @> date '2026-07-01') <> array[2] then
+       where publicada and vigencia @> current_date + 10) <> array[2] then
     raise exception 'vigência errada na troca de versão';
   end if;
   if exists (select 1 from pg_constraint c join pg_class o on o.oid = c.conrelid join pg_class d on d.oid = c.confrelid
