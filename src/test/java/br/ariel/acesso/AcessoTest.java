@@ -1,0 +1,102 @@
+package br.ariel.acesso;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import br.ariel.Sessoes;
+import br.ariel.TesteIntegrado;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.MockMvc;
+
+@TesteIntegrado
+class AcessoTest {
+
+    @Autowired
+    private MockMvc http;
+    @Autowired
+    private Cadastros cadastros;
+
+    @Test
+    void loginAbreSessaoESenhaErradaDa401() throws Exception {
+        http.perform(post("/api/login").with(csrf()).param("username", "operador@ariel.test").param("password", "errada"))
+                .andExpect(status().isUnauthorized());
+        var resposta = http.perform(post("/api/login").with(csrf()).param("username", "Operador@Ariel.test")
+                .param("password", "senha-so-de-teste")).andExpect(status().isNoContent()).andReturn();
+        var sessao = (MockHttpSession) resposta.getRequest().getSession(false);
+        http.perform(get("/api/eu").session(sessao)).andExpect(jsonPath("$.papel").value("OPERADOR"));
+    }
+
+    @Test
+    void semLoginDa401ESemCsrfDa403() throws Exception {
+        http.perform(get("/api/eu")).andExpect(status().isUnauthorized());
+        http.perform(post("/api/login").param("username", "a").param("password", "b")).andExpect(status().isForbidden());
+        http.perform(get("/api/csrf")).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void operadorCadastraEClienteNao() throws Exception {
+        String novo = "{\"cnpj\": \"12ABC34501DE35\", \"nome\": \"Loja Miranda\"}";
+        http.perform(post("/api/clientes").with(Sessoes.operador()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(novo)).andExpect(status().isCreated());
+        http.perform(get("/api/clientes").with(Sessoes.operador()))
+                .andExpect(jsonPath("$[?(@.cnpj == '12ABC34501DE35')].nome").value("Loja Miranda"));
+        http.perform(get("/api/clientes").with(Sessoes.cliente(1))).andExpect(status().isForbidden());
+        http.perform(post("/api/usuarios").with(Sessoes.cliente(1)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"x@y.test\",\"senha\":\"123456789012\",\"papel\":\"OPERADOR\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void usuarioPrecisaDeSenhaLonga() throws Exception {
+        assertThrows(IllegalArgumentException.class,
+                () -> cadastros.criarUsuario("a@b.test", "curta", Papel.OPERADOR, null));
+        http.perform(post("/api/usuarios").with(Sessoes.operador()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"novo@y.test\",\"senha\":\"123456789012\",\"papel\":\"OPERADOR\"}"))
+                .andExpect(status().isCreated());
+        assertEquals(Papel.OPERADOR, cadastros.loadUserByUsername("NOVO@y.test").papel());
+    }
+
+    @Test
+    void limitaTentativasPorEnderecoEJanela() {
+        var agora = new Instant[] {Instant.EPOCH};
+        var limite = new LimiteDeLogin(new Clock() {
+            @Override
+            public ZoneOffset getZone() {
+                return ZoneOffset.UTC;
+            }
+
+            @Override
+            public Clock withZone(java.time.ZoneId zona) {
+                return this;
+            }
+
+            @Override
+            public Instant instant() {
+                return agora[0];
+            }
+        });
+        for (int i = 0; i < 10; i++) {
+            assertTrue(limite.permitir("a"));
+        }
+        assertFalse(limite.permitir("a"));
+        assertTrue(limite.permitir("b"));
+        agora[0] = agora[0].plus(Duration.ofSeconds(61));
+        assertTrue(limite.permitir("a"));
+    }
+}

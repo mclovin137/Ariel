@@ -1,0 +1,173 @@
+package br.ariel.contratacao;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import br.ariel.Cenario;
+import br.ariel.Sessoes;
+import br.ariel.TesteIntegrado;
+import br.ariel.tarifacao.Carga;
+import br.ariel.tarifacao.FaixaPeso;
+import br.ariel.tarifacao.FaixasPeso;
+import br.ariel.tarifacao.Rota;
+import br.ariel.tarifacao.Tarifacao;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.web.servlet.MockMvc;
+
+@TesteIntegrado
+class ContratacaoTest {
+
+    @Autowired
+    private Contratacao contratacao;
+    @Autowired
+    private Tarifacao tarifacao;
+    @Autowired
+    private Cenario cenario;
+    @Autowired
+    private MockMvc http;
+
+    @AfterEach
+    void sair() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void cotacaoAntigaERefeitaComOMesmoValorDepoisDeTrocarATabela() {
+        var rota = new Rota("BA", "SE");
+        long transportadora = cenario.transportadora("Reproduz", rota, 80, 3);
+        Cenario.entrarComo(cenario.cliente("Loja"));
+        var cotacao = contratacao.cotar(null, rota, new Carga(380, 800, 4_500_000), Contratacao.PESOS_PADRAO);
+
+        long nova = tarifacao.criarRascunho(transportadora, rota, LocalDate.now(Tarifacao.FUSO).plusDays(1),
+                new Tarifacao.Condicoes(0, 0, 0, 0, 0, 9), new FaixasPeso(List.of(new FaixaPeso(0, null, 999))));
+        tarifacao.publicar(nova);
+
+        var relida = contratacao.cotacao(cotacao.id()).orElseThrow();
+        assertEquals(cotacao, relida);
+        var conferencia = contratacao.conferir(relida).getFirst();
+        assertTrue(conferencia.confere());
+        assertEquals(380 * 80 + 13_500 + 6_750 + 1_800, conferencia.recalculadoCentavos());
+    }
+
+    @Test
+    void contrataPelaApiComCteValidoECnpjAlfanumerico() throws Exception {
+        var rota = new Rota("PE", "PB");
+        long barata = cenario.transportadora("Barata", rota, 50, 5);
+        long cara = cenario.transportadora("Cara", rota, 500, 5);
+        long cliente = cenario.cliente("Loja");
+        Cenario.entrarComo(cliente);
+        var cotacao = contratacao.cotar(null, rota, new Carga(100, 0, 100_000), Contratacao.PESOS_PADRAO);
+        SecurityContextHolder.clearContext();
+        assertEquals(barata, cotacao.opcoes().getFirst().transportadoraId());
+
+        contratar(cliente, cotacao, cara, null).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("escolher outra transportadora exige justificativa"));
+        contratar(cliente, cotacao, cara, "cliente pediu").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.justificativa").value("cliente pediu"));
+        contratar(cliente, cotacao, cara, "de novo").andExpect(status().isConflict());
+
+        http.perform(get("/api/embarques").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.length()").value(1));
+        Cenario.entrarComo(cliente);
+        long id = contratacao.embarques().getFirst().id();
+        SecurityContextHolder.clearContext();
+        http.perform(get("/api/embarques/{id}/cte.xml", id).with(Sessoes.cliente(cliente)))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML));
+        http.perform(get("/api/embarques/{id}", id).with(Sessoes.operador())).andExpect(status().isOk());
+    }
+
+    @Test
+    void outroClienteRecebe404() throws Exception {
+        var rota = new Rota("RS", "SC");
+        cenario.transportadora("Sul", rota, 50, 5);
+        long dono = cenario.cliente("Dono");
+        long curioso = cenario.cliente("Curioso");
+        var embarque = cenario.embarque(dono, rota, cenario.nota());
+        for (String caminho : List.of("/api/embarques/" + embarque.id(), "/api/embarques/" + embarque.id() + "/cte.xml",
+                "/api/cotacoes/" + embarque.cotacaoId(), "/api/cotacoes/" + embarque.cotacaoId() + "/conferencia")) {
+            http.perform(get(caminho).with(Sessoes.cliente(curioso))).andExpect(status().isNotFound());
+            http.perform(get(caminho).with(Sessoes.cliente(dono))).andExpect(status().isOk());
+        }
+        http.perform(get("/api/embarques").with(Sessoes.cliente(curioso))).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void clienteNaoCotaEmNomeDeOutroEOperadorPrecisaInformar() throws Exception {
+        long cliente = cenario.cliente("Certo");
+        String pedido = """
+                {"clienteId": 999999, "ufOrigem": "GO", "ufDestino": "SP", "pesoKg": 10, "cubagemDm3": 0,
+                 "valorNotaCentavos": 1000}""";
+        http.perform(cotar(pedido).with(Sessoes.cliente(cliente))).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.clienteId").value(cliente));
+        http.perform(cotar(pedido).with(Sessoes.operador())).andExpect(status().isBadRequest());
+        http.perform(cotar(pedido.replace("999999", "null")).with(Sessoes.operador())).andExpect(status().isBadRequest());
+        http.perform(cotar(pedido.replace("\"GO\"", "\"XX\"")).with(Sessoes.cliente(cliente)))
+                .andExpect(status().isBadRequest());
+        http.perform(cotar(pedido.replace("1000}", "9223372036854775807}")).with(Sessoes.cliente(cliente)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void recusaNotaRepetidaTransportadoraDeForaESemNota() {
+        var rota = new Rota("PA", "AP");
+        cenario.transportadora("Norte", rota, 50, 5);
+        long cliente = cenario.cliente("Loja");
+        var nota = cenario.nota();
+        cenario.embarque(cliente, rota, nota);
+        assertThrows(IllegalStateException.class, () -> cenario.embarque(cliente, rota, nota));
+        Cenario.entrarComo(cliente);
+        var cotacao = contratacao.cotar(null, rota, new Carga(1, 0, 0), Contratacao.PESOS_PADRAO);
+        assertThrows(IllegalArgumentException.class, () -> contratacao.contratar(cotacao, -1, null, List.of(nota)));
+        long certa = cotacao.opcoes().getFirst().transportadoraId();
+        assertThrows(IllegalArgumentException.class, () -> contratacao.contratar(cotacao, certa, null, List.of()));
+        assertThrows(IllegalArgumentException.class, () -> new NotaFiscal("123", 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> new NotaFiscal("12345678000195", 1, 0));
+    }
+
+    @Test
+    void desempenhoSoContaComCincoEntregas() {
+        var rota = new Rota("CE", "RN");
+        cenario.transportadora("Pontual", rota, 50, 5);
+        long cliente = cenario.cliente("Loja");
+        for (int i = 0; i < 5; i++) {
+            Cenario.entrarComo(cliente);
+            assertEquals(null, contratacao.cotar(null, rota, new Carga(1, 0, 0), Contratacao.PESOS_PADRAO).opcoes()
+                    .getFirst().desempenhoBp());
+            contratacao.registrarDesfecho(cenario.embarque(cliente, rota, cenario.nota()).id(), i > 0);
+        }
+        Cenario.entrarComo(cliente);
+        assertEquals(8_000, contratacao.cotar(null, rota, new Carga(1, 0, 0), Contratacao.PESOS_PADRAO).opcoes()
+                .getFirst().desempenhoBp());
+    }
+
+    @Test
+    void previsaoPulaFimDeSemana() {
+        assertEquals(LocalDate.of(2026, 12, 29), DiasUteis.somar(LocalDate.of(2026, 12, 24), 3));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions contratar(long cliente, Cotacao cotacao,
+            long transportadora, String motivo) throws Exception {
+        var nota = cenario.nota();
+        return http.perform(post("/api/embarques").with(Sessoes.cliente(cliente)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"cotacaoId": "%s", "transportadoraId": %d, "justificativa": %s,
+                         "notas": [{"cnpjEmissor": "%s", "serie": 1, "numero": %d}]}""".formatted(cotacao.id(),
+                        transportadora, motivo == null ? "null" : "\"" + motivo + "\"", nota.cnpjEmissor(), nota.numero())));
+    }
+
+    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder cotar(String corpo) {
+        return post("/api/cotacoes").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(corpo);
+    }
+}

@@ -1,0 +1,49 @@
+spring:
+  application.name: ariel
+  threads.virtual.enabled: true
+  datasource:
+    url: ${ARIEL_BANCO_URL:jdbc:postgresql://localhost:5432/ariel}
+    username: ${ARIEL_BANCO_USUARIO:ariel}
+    password: ${ARIEL_BANCO_SENHA:ariel}
+    hikari:
+      maximum-pool-size: 20
+      connection-timeout: 2000
+  # As migrações usam o dono do esquema; a aplicação, em produção, usa o papel ariel_app.
+  flyway:
+    user: ${ARIEL_MIGRACAO_USUARIO:${spring.datasource.username}}
+    password: ${ARIEL_MIGRACAO_SENHA:${spring.datasource.password}}
+  rabbitmq:
+    host: ${ARIEL_RABBIT_HOST:localhost}
+    port: ${ARIEL_RABBIT_PORTA:5672}
+    username: ${ARIEL_RABBIT_USUARIO:guest}
+    password: ${ARIEL_RABBIT_SENHA:guest}
+    connection-timeout: 2s
+    publisher-confirm-type: correlated
+  mail:
+    host: ${ARIEL_SMTP_HOST:localhost}
+    port: ${ARIEL_SMTP_PORTA:1025}
+    properties.mail.smtp: {connectiontimeout: 3000, timeout: 5000, writetimeout: 5000}
+  modulith.events:
+    jdbc:
+      schema: eventos
+      schema-initialization.enabled: false
+    completion-mode: delete
+    # Evento preso por queda do processo volta a ser tentado depois destes prazos.
+    staleness: {published: 1m, processing: 2m, resubmitted: 1m, check-interval: 30s}
+  servlet.multipart: {max-file-size: 2MB, max-request-size: 2MB}
+  mvc.problemdetails.enabled: true
+server:
+  shutdown: graceful
+  forward-headers-strategy: ${ARIEL_CABECALHOS_PROXY:none}
+  servlet.session:
+    timeout: 8h
+    cookie: {http-only: true, same-site: lax, secure: "${ARIEL_COOKIE_SEGURO:true}"}
+management:
+  server.port: ${ARIEL_PORTA_GESTAO:8081}
+  endpoints.web.exposure.include: health,prometheus
+  endpoint.health.probes.enabled: true
+  health.mail.enabled: false
+  health.rabbit.enabled: false   # sem broker os avisos esperam no banco; a API continua de pé
+  metrics.distribution.percentiles-histogram.http.server.requests: true
+ariel:
+  fila: ${ARIEL_FILA:rabbit}     # rabbit ou banco (plano B, sem broker)
