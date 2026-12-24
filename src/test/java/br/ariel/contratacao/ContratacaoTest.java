@@ -104,6 +104,25 @@ class ContratacaoTest {
     }
 
     @Test
+    void buscaPorCteEPorNotaSoNoProprioCliente() throws Exception {
+        var rota = new Rota("ES", "RJ");
+        cenario.transportadora("Busca", rota, 50, 5);
+        long dono = cenario.cliente("Dono");
+        long curioso = cenario.cliente("Curioso");
+        var nota = cenario.nota(dono);
+        var embarque = cenario.embarque(dono, rota, nota);
+        for (var filtro : java.util.Map.of("chaveCte", embarque.chaveCte(), "nota", "" + nota.numero()).entrySet()) {
+            var pedido = get("/api/embarques/busca").param(filtro.getKey(), filtro.getValue());
+            http.perform(pedido.with(Sessoes.cliente(dono))).andExpect(jsonPath("$[0].id").value(embarque.id()));
+        }
+        http.perform(get("/api/embarques/busca").param("chaveCte", embarque.chaveCte()).with(Sessoes.cliente(curioso)))
+                .andExpect(jsonPath("$.length()").value(0));
+        http.perform(get("/api/embarques/busca").param("nota", "" + nota.numero()).with(Sessoes.cliente(curioso)))
+                .andExpect(jsonPath("$.length()").value(0));
+        http.perform(get("/api/embarques/busca").with(Sessoes.cliente(dono))).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void clienteNaoCotaEmNomeDeOutroEOperadorPrecisaInformar() throws Exception {
         long cliente = cenario.cliente("Certo");
         String pedido = """

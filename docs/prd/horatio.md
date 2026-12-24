@@ -5,14 +5,14 @@
 **O que já existe.** Cotar, listar embarques e ver a linha do tempo, com separação por cliente.
 
 **Escopo**
-1. Credencial de serviço por cliente, revogável e só para leitura e cotação.
-2. Busca de embarque pela chave do CT-e e pela nota fiscal.
+1. Acesso com a sessão do próprio usuário.
+2. Busca de embarque pela chave do CT-e e pelo número da nota: `GET /api/embarques/busca`, já disponível.
 3. Contrato OpenAPI versionado.
 
-**Aceite.** Com a credencial do cliente A, nenhum pedido devolve dado do cliente B. Revogar a credencial corta o acesso no pedido seguinte.
+**Aceite.** Com a sessão do cliente A, nenhum pedido devolve dado do cliente B. Encerrar a sessão corta o acesso no pedido seguinte.
 
-**Decisão em aberto.** O Horatio espera abrir chamados, e o Ariel não tem chamados.
-- **No Horatio:** o Ariel continua sendo só um TMS. O chamado guarda o id do embarque. É a opção mais simples.
-- **No Ariel:** faz sentido se o operador precisar tratar chamados na mesma tela dos embarques. Exige um módulo novo.
+**Decidido em 24/12/2026.** Os chamados ficam no Horatio, que guarda o id do embarque. O Ariel continua sendo só um TMS.
+
+**Acesso.** O Horatio entra no Ariel com o login do próprio usuário e usa a sessão dele, então a separação por cliente é a mesma da tela. Sair do Horatio encerra a sessão. Isso substitui a credencial de serviço do escopo inicial.
 
 **Fora do escopo.** Contratar embarque pelo chat.

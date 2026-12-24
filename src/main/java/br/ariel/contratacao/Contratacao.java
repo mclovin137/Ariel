@@ -162,6 +162,15 @@ public class Contratacao {
         return contratos.embarques(identidade.atual().clienteId());
     }
 
+    /** Só embarques que o usuário pode ver; de outro cliente, a lista vem vazia. */
+    public List<Embarque> buscar(String chaveCte, Long numeroNota) {
+        if ((chaveCte == null) == (numeroNota == null)) {
+            throw new IllegalArgumentException("informe a chave do CT-e ou o número da nota");
+        }
+        return chaveCte == null ? contratos.porNumeroDaNota(numeroNota, identidade.atual().clienteId())
+                : contratos.porChave(chaveCte).filter(e -> identidade.podeVer(e.clienteId())).stream().toList();
+    }
+
     public String xmlCte(Embarque embarque) {
         return contratos.xml(embarque.id());
     }
