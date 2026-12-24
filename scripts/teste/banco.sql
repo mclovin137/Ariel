@@ -46,7 +46,7 @@ select pg_temp.recusa(format('update tarifacao.faixa_peso set tabela_id = %s whe
 select pg_temp.recusa(format('update tarifacao.tabela_frete set publicada = true where id = %s', :t2),
                       'vigencia_sem_conflito');
 
-select pg_temp.recusa(format('update tarifacao.tabela_frete set vigencia = daterange(lower(vigencia), current_date - 1) where id = %s',
+select pg_temp.recusa(format('update tarifacao.tabela_frete set vigencia = daterange(lower(vigencia), (now() at time zone ''America/Sao_Paulo'')::date) where id = %s',
                              :t1), 'imutável');
 select pg_temp.recusa('truncate tarifacao.faixa_peso', 'truncate não é permitido');
 select pg_temp.recusa('truncate tarifacao.tabela_frete cascade', 'truncate não é permitido');

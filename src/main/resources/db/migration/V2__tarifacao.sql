@@ -34,7 +34,7 @@ create table tarifacao.faixa_peso (
 );
 
 -- Publicar exige faixas de 0 ao infinito. Depois de publicada, só o fim da vigência pode ser antecipado, e nunca
--- para antes de hoje: um dia que já teve preço não pode ganhar outro.
+-- para hoje ou antes (dia de Brasília): um dia que já teve preço não pode ganhar outro. O fim é exclusivo.
 create function tarifacao.proteger_tabela() returns trigger language plpgsql as $$
 begin
   if tg_op = 'DELETE' then
@@ -53,7 +53,8 @@ begin
     if (to_jsonb(new) - 'vigencia') is distinct from (to_jsonb(old) - 'vigencia')
        or lower(new.vigencia) is distinct from lower(old.vigencia)
        or not new.vigencia <@ old.vigencia
-       or (upper(new.vigencia) is distinct from upper(old.vigencia) and upper(new.vigencia) < current_date) then
+       or (upper(new.vigencia) is distinct from upper(old.vigencia)
+           and upper(new.vigencia) <= (now() at time zone 'America/Sao_Paulo')::date) then
       raise exception 'tabela % publicada é imutável; crie outra versão', old.id using errcode = 'restrict_violation';
     end if;
   elsif new.publicada and not coalesce(
