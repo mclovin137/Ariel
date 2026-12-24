@@ -1,0 +1,91 @@
+# VM: docker compose --env-file infra/.env -f infra/compose.producao.yaml up -d --wait
+name: ariel
+x-comum: &comum
+  restart: unless-stopped
+  logging: {driver: local, options: {max-size: 10m, max-file: "3"}}
+
+services:
+  postgres:
+    <<: *comum
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${ARIEL_SUPERUSUARIO_SENHA:?}
+      POSTGRES_DB: ariel
+      ARIEL_MIGRACAO_SENHA: ${ARIEL_MIGRACAO_SENHA:?}
+      ARIEL_BANCO_SENHA: ${ARIEL_BANCO_SENHA:?}
+    volumes:
+      - dados:/var/lib/postgresql/data
+      - ./criar-papel.sh:/docker-entrypoint-initdb.d/criar-papel.sh:ro
+    healthcheck: {test: [CMD, pg_isready, -U, postgres, -d, ariel, -h, 127.0.0.1], interval: 5s, retries: 20}
+    mem_limit: 768m
+
+  migracao:   # só ela conhece a senha do dono do esquema; roda e termina
+    image: flyway/flyway:11
+    depends_on: {postgres: {condition: service_healthy}}
+    command: migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/ariel
+      FLYWAY_USER: ariel_dono
+      FLYWAY_PASSWORD: ${ARIEL_MIGRACAO_SENHA:?}
+    volumes: [../src/main/resources/db/migration:/flyway/sql:ro]
+
+  rabbitmq:
+    <<: *comum
+    image: rabbitmq:4
+    hostname: rabbitmq
+    environment: {RABBITMQ_DEFAULT_USER: ariel, RABBITMQ_DEFAULT_PASS: "${ARIEL_RABBIT_SENHA:?}"}
+    volumes: [filas:/var/lib/rabbitmq]
+    healthcheck: {test: [CMD, rabbitmq-diagnostics, -q, ping], interval: 15s, timeout: 10s, retries: 10}
+    mem_limit: 512m
+
+  mailpit:   # a demonstração nunca manda e-mail de verdade
+    <<: *comum
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025"]
+    mem_limit: 128m
+
+  ariel:
+    <<: *comum
+    image: ${ARIEL_IMAGEM:-ariel:local}
+    build: {context: .., dockerfile: Dockerfile}
+    depends_on:
+      migracao: {condition: service_completed_successfully}
+      rabbitmq: {condition: service_healthy}
+    environment:
+      ARIEL_BANCO_URL: jdbc:postgresql://postgres:5432/ariel
+      ARIEL_BANCO_USUARIO: ariel_app
+      ARIEL_BANCO_SENHA: ${ARIEL_BANCO_SENHA:?}
+      SPRING_FLYWAY_ENABLED: "false"
+      ARIEL_RABBIT_HOST: rabbitmq
+      ARIEL_RABBIT_USUARIO: ariel
+      ARIEL_RABBIT_SENHA: ${ARIEL_RABBIT_SENHA:?}
+      ARIEL_SMTP_HOST: mailpit
+      ARIEL_CABECALHOS_PROXY: native
+      ARIEL_OPERADOR_EMAIL: ${ARIEL_OPERADOR_EMAIL:?}
+      ARIEL_OPERADOR_SENHA: ${ARIEL_OPERADOR_SENHA:?}
+    env_file: [{path: webhooks.env, required: false}]   # ARIEL_WEBHOOK_SEGREDOS_<id da transportadora>
+    healthcheck:
+      test: [CMD, bash, -c, "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      retries: 30
+    ports: ["127.0.0.1:8081:8081"]
+    mem_limit: 1536m
+
+  caddy:
+    <<: *comum
+    image: caddy:2
+    depends_on: {ariel: {condition: service_healthy}}
+    ports: ["${ARIEL_PORTA_HTTP:-80}:80", "${ARIEL_PORTA_HTTPS:-443}:443"]
+    environment:
+      ARIEL_DOMINIO: ${ARIEL_DOMINIO:?}
+      ARIEL_EMAIL_TLS: ${ARIEL_EMAIL_TLS:?}
+      ARIEL_SEGREDO_FRONT: ${ARIEL_SEGREDO_FRONT:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificados:/data
+    mem_limit: 128m
+
+volumes:
+  dados:
+  filas:
+  certificados:
