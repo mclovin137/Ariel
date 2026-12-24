@@ -75,7 +75,7 @@ services:
     <<: *comum
     image: caddy:2
     depends_on: {ariel: {condition: service_healthy}}
-    ports: ["80:80", "443:443"]
+    ports: ["${ARIEL_PORTA_HTTP:-80}:80", "${ARIEL_PORTA_HTTPS:-443}:443"]
     environment:
       ARIEL_DOMINIO: ${ARIEL_DOMINIO:?}
       ARIEL_EMAIL_TLS: ${ARIEL_EMAIL_TLS:?}

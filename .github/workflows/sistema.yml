@@ -34,6 +34,8 @@ jobs:
           segredo() { openssl rand -hex 32; }
           {
             echo "ARIEL_DOMINIO=http://127.0.0.1"
+            echo "ARIEL_PORTA_HTTP=9080"
+            echo "ARIEL_PORTA_HTTPS=9443"
             echo "ARIEL_EMAIL_TLS=ci@ariel.test"
             echo "ARIEL_SEGREDO_FRONT=$(segredo)"
             echo "ARIEL_SUPERUSUARIO_SENHA=$(segredo)"
@@ -60,10 +62,10 @@ jobs:
         working-directory: frontend
         run: |
           set -a; . ../infra/.env; set +a
-          npx wrangler dev --port 8787 --ip 127.0.0.1 --var API_ORIGEM:http://127.0.0.1 \
+          npx wrangler dev --port 8787 --ip 127.0.0.1 --var API_ORIGEM:http://127.0.0.1:9080 \
             --var "ARIEL_SEGREDO_FRONT:$ARIEL_SEGREDO_FRONT" > "$RUNNER_TEMP/worker.log" 2>&1 &
           for _ in $(seq 1 60); do curl -fs http://127.0.0.1:8787/ > /dev/null && break; sleep 1; done
-          URL_WEBHOOK=http://127.0.0.1 URL_MAILPIT=http://127.0.0.1:8025 OPERADOR_SENHA="$ARIEL_OPERADOR_SENHA" npm run -s e2e \
+          URL_WEBHOOK=http://127.0.0.1:9080 URL_MAILPIT=http://127.0.0.1:8025 OPERADOR_SENHA="$ARIEL_OPERADOR_SENHA" npm run -s e2e \
             || { tail -n 50 "$RUNNER_TEMP/worker.log"; docker logs --tail 80 ariel-ariel-1; exit 1; }
       - name: Memória usada
         run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' | tee -a "$GITHUB_STEP_SUMMARY"
