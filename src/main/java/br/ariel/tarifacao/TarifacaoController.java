@@ -1,5 +1,7 @@
 package br.ariel.tarifacao;
 
+import br.ariel.tarifacao.dominio.Rota;
+import br.ariel.tarifacao.dominio.Transportadora;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

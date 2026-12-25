@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.ariel.acesso.dominio.Cliente;
 import br.ariel.tarifacao.Tarifacao;
-import br.ariel.tarifacao.Transportadora;
+import br.ariel.tarifacao.dominio.Transportadora;
 import java.time.ZonedDateTime;
 import org.junit.jupiter.api.Test;
 

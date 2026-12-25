@@ -1,4 +1,4 @@
-package br.ariel.tarifacao;
+package br.ariel.tarifacao.dominio;
 
 /** Carga a cotar. Só inteiros: quilos, decímetros cúbicos e centavos. */
 public record Carga(long pesoRealKg, long cubagemDm3, long valorNotaCentavos) {

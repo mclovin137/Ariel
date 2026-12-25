@@ -1,7 +1,7 @@
 package br.ariel.contratacao;
 
 import br.ariel.tarifacao.ItemFrete;
-import br.ariel.tarifacao.Transportadora;
+import br.ariel.tarifacao.dominio.Transportadora;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
