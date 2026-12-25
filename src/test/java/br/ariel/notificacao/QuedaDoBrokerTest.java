@@ -5,9 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import br.ariel.Cenario;
 import br.ariel.TesteIntegrado;
-import br.ariel.rastreamento.CodigoOcorrencia;
-import br.ariel.rastreamento.Ocorrencia;
 import br.ariel.rastreamento.Rastreamento;
+import br.ariel.rastreamento.dominio.CanalDeEntrada;
+import br.ariel.rastreamento.dominio.CodigoOcorrencia;
+import br.ariel.rastreamento.dominio.Ocorrencia;
 import br.ariel.tarifacao.dominio.Rota;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -65,7 +66,7 @@ class QuedaDoBrokerTest {
                 BROKER.desligar();
             }
             var e = cenario.embarque(cliente, rota, cenario.nota(cliente));
-            long recebimento = rastreamento.receber(Rastreamento.Canal.WEBHOOK, transportadora, "teste");
+            long recebimento = rastreamento.receber(CanalDeEntrada.WEBHOOK, transportadora, "teste");
             rastreamento.registrarPorChave(recebimento, transportadora, e.chaveCte(),
                     new Ocorrencia(5, LocalDateTime.of(2026, 12, 24, 14, 30), ""));
             esperados.add(e.chaveCte());

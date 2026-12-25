@@ -1,6 +1,9 @@
 package br.ariel.rastreamento;
 
 import br.ariel.contratacao.dominio.NotaFiscal;
+import br.ariel.rastreamento.builder.OcorenBuilder;
+import br.ariel.rastreamento.dominio.CanalDeEntrada;
+import br.ariel.rastreamento.dominio.RecebimentoEmRevisao;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +37,7 @@ class RastreamentoController {
 
     @GetMapping("/ocorrencias/revisao")
     @PreAuthorize("hasRole('OPERADOR')")
-    List<Registros.EmRevisao> emRevisao() {
+    List<RecebimentoEmRevisao> emRevisao() {
         return rastreamento.emRevisao();
     }
 
@@ -44,8 +47,8 @@ class RastreamentoController {
     Importacao importar(@PathVariable long id, @RequestParam("arquivo") MultipartFile arquivo)
             throws java.io.IOException {
         String texto = new String(arquivo.getBytes(), StandardCharsets.UTF_8);
-        long recebimento = rastreamento.receber(Rastreamento.Canal.OCOREN, id, texto);
-        var lido = OcorenParser.ler(texto);
+        long recebimento = rastreamento.receber(CanalDeEntrada.OCOREN, id, texto);
+        var lido = OcorenBuilder.ler(texto);
         var erros = new ArrayList<>(lido.erros());
         int aceitas = 0;
         int repetidas = 0;

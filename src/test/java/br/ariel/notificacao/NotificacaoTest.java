@@ -13,9 +13,10 @@ import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
 import br.ariel.contratacao.dto.EmbarqueDTO;
-import br.ariel.rastreamento.CodigoOcorrencia;
-import br.ariel.rastreamento.Ocorrencia;
 import br.ariel.rastreamento.Rastreamento;
+import br.ariel.rastreamento.dominio.CanalDeEntrada;
+import br.ariel.rastreamento.dominio.CodigoOcorrencia;
+import br.ariel.rastreamento.dominio.Ocorrencia;
 import br.ariel.tarifacao.dominio.Rota;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -142,7 +143,7 @@ class NotificacaoTest {
     }
 
     private void ocorrer(EmbarqueDTO e, int codigo) {
-        long recebimento = rastreamento.receber(Rastreamento.Canal.WEBHOOK, e.transportadoraId(), "teste");
+        long recebimento = rastreamento.receber(CanalDeEntrada.WEBHOOK, e.transportadoraId(), "teste");
         rastreamento.registrarPorChave(recebimento, e.transportadoraId(), e.chaveCte(),
                 new Ocorrencia(codigo, EM.plusHours(codigo), ""));
     }

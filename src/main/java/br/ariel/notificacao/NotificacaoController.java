@@ -1,7 +1,7 @@
 package br.ariel.notificacao;
 
 import br.ariel.acesso.integracao.Identidade;
-import br.ariel.rastreamento.CodigoOcorrencia;
+import br.ariel.rastreamento.dominio.CodigoOcorrencia;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

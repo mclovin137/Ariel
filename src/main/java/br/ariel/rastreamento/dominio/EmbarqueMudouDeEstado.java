@@ -1,4 +1,4 @@
-package br.ariel.rastreamento;
+package br.ariel.rastreamento.dominio;
 
 import java.time.LocalDateTime;
 import java.util.UUID;

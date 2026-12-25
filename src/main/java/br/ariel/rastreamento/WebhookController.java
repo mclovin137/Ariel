@@ -1,6 +1,9 @@
 package br.ariel.rastreamento;
 
 import br.ariel.contratacao.dominio.ChaveCte;
+import br.ariel.rastreamento.dominio.CanalDeEntrada;
+import br.ariel.rastreamento.dominio.Ocorrencia;
+import br.ariel.rastreamento.dominio.Resultado;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -47,7 +50,7 @@ class WebhookController {
         if (!segredos.confere(transportadoraId, corpo, assinatura)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        long recebimento = rastreamento.receber(Rastreamento.Canal.WEBHOOK, transportadoraId,
+        long recebimento = rastreamento.receber(CanalDeEntrada.WEBHOOK, transportadoraId,
                 new String(corpo, StandardCharsets.UTF_8));
         var mensagem = ler(corpo);
         if (mensagem == null) {
@@ -56,7 +59,7 @@ class WebhookController {
         }
         var resultado = rastreamento.registrarPorChave(recebimento, transportadoraId, mensagem.chaveCte(),
                 new Ocorrencia(mensagem.codigo(), mensagem.dataHora(), mensagem.descricao()));
-        return resultado == Rastreamento.Resultado.REPETIDO ? ResponseEntity.ok().build()
+        return resultado == Resultado.REPETIDO ? ResponseEntity.ok().build()
                 : ResponseEntity.accepted().build();
     }
 

@@ -1,6 +1,6 @@
 package br.ariel.notificacao;
 
-import br.ariel.rastreamento.EmbarqueMudouDeEstado;
+import br.ariel.rastreamento.dominio.EmbarqueMudouDeEstado;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;

@@ -1,4 +1,4 @@
-package br.ariel.rastreamento;
+package br.ariel.rastreamento.dominio;
 
 import java.util.Arrays;
 import java.util.Optional;

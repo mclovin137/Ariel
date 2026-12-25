@@ -1,4 +1,4 @@
-package br.ariel.rastreamento;
+package br.ariel.rastreamento.dominio;
 
 /** Estados em ordem de precedência: entre dois fatos, prevalece o de maior posição. */
 public enum EstadoEmbarque {
