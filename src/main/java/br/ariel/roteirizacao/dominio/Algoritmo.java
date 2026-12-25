@@ -1,4 +1,4 @@
-package br.ariel.roteirizacao;
+package br.ariel.roteirizacao.dominio;
 
 /** Os seis algoritmos do comparador (RF09). Só Dijkstra e A* garantem o menor custo. */
 public enum Algoritmo {

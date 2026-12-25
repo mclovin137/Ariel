@@ -1,4 +1,4 @@
-package br.ariel.roteirizacao;
+package br.ariel.roteirizacao.dominio;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -42,16 +42,16 @@ public final class Malha {
         this.velocidadeMaxima = maxima;
     }
 
-    List<Cidade> cidades() {
+    public List<Cidade> cidades() {
         return cidades;
     }
 
-    Cidade cidade(String sigla) {
+    public Cidade cidade(String sigla) {
         return cidades.get(indice(sigla));
     }
 
     /** Soma uma medida ao longo do caminho, usando em cada trecho a estrada que o critério da busca escolheria. */
-    long somar(List<String> caminho, Criterio medida, Criterio criterioDaBusca) {
+    public long somar(List<String> caminho, Criterio medida, Criterio criterioDaBusca) {
         long total = 0;
         for (int i = 1; i < caminho.size(); i++) {
             int destino = indice(caminho.get(i));

@@ -1,5 +1,7 @@
-package br.ariel.roteirizacao;
+package br.ariel.roteirizacao.integracao;
 
+import br.ariel.roteirizacao.dominio.Cidade;
+import br.ariel.roteirizacao.dominio.Trajeto;
 import com.graphhopper.GHRequest;
 import com.graphhopper.GraphHopper;
 import com.graphhopper.config.CHProfile;
@@ -7,7 +9,6 @@ import com.graphhopper.config.Profile;
 import com.graphhopper.util.GHUtility;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -19,10 +20,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @ConditionalOnProperty("ariel.mapa.arquivo")
-class MapaReal implements AutoCloseable {
-
-    record Trajeto(long metros, long segundos, List<double[]> pontos) {
-    }
+public class MapaReal implements AutoCloseable {
 
     private static final String PERFIL = "car";
 
@@ -40,7 +38,7 @@ class MapaReal implements AutoCloseable {
     }
 
     /** Vazio quando o mapa não cobre os pontos ou não há caminho. */
-    Optional<Trajeto> entre(Cidade origem, Cidade destino) {
+    public Optional<Trajeto> entre(Cidade origem, Cidade destino) {
         var resposta = graphHopper.route(new GHRequest(origem.latitude(), origem.longitude(), destino.latitude(),
                 destino.longitude()).setProfile(PERFIL));
         if (resposta.hasErrors()) {

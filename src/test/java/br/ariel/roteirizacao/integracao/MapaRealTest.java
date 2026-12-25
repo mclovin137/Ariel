@@ -1,8 +1,10 @@
-package br.ariel.roteirizacao;
+package br.ariel.roteirizacao.integracao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import br.ariel.roteirizacao.builder.RotaBuilder;
+import br.ariel.roteirizacao.dominio.Cidade;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,7 @@ class MapaRealTest {
             assertTrue(trajeto.metros() > a.metrosAte(b) * 1.3);
             assertEquals(3, trajeto.pontos().size());
             assertTrue(trajeto.segundos() > 0);
+            assertEquals(trajeto.pontos(), new RotaBuilder().resposta(trajeto).pontos());
             assertTrue(mapa.entre(a, new Cidade("C", "C", 0, 0)).isEmpty());
         }
     }

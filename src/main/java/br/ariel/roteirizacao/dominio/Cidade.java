@@ -1,11 +1,11 @@
-package br.ariel.roteirizacao;
+package br.ariel.roteirizacao.dominio;
 
 public record Cidade(String sigla, String nome, double latitude, double longitude) {
 
     private static final double RAIO_TERRA_M = 6_371_000;
 
     /** Linha reta pela fórmula de haversine, em metros. */
-    double metrosAte(Cidade outra) {
+    public double metrosAte(Cidade outra) {
         double dLat = Math.toRadians(outra.latitude - latitude);
         double dLon = Math.toRadians(outra.longitude - longitude);
         double a = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(Math.toRadians(latitude))

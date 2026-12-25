@@ -1,4 +1,4 @@
-package br.ariel.roteirizacao;
+package br.ariel.roteirizacao.dominio;
 
 public enum Criterio {
     DISTANCIA, TEMPO, PEDAGIO;
