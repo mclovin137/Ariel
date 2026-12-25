@@ -1,5 +1,8 @@
 package br.ariel.tarifacao;
 
+import br.ariel.tarifacao.dominio.FaixaPeso;
+import br.ariel.tarifacao.dominio.FaixasPeso;
+import br.ariel.tarifacao.dominio.TabelaFrete;
 import java.util.List;
 
 /** Tabela fictícia "Ventania Express" do caderno, rota GO → SP. */

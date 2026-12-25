@@ -1,6 +1,5 @@
-package br.ariel.tarifacao;
+package br.ariel.tarifacao.dominio;
 
-import br.ariel.tarifacao.dominio.Carga;
 import java.util.ArrayList;
 import java.util.List;
 

@@ -1,4 +1,4 @@
-package br.ariel.tarifacao;
+package br.ariel.tarifacao.dominio;
 
 import java.util.List;
 

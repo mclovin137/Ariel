@@ -1,6 +1,9 @@
 package br.ariel.tarifacao;
 
+import br.ariel.tarifacao.dominio.FaixasPeso;
 import br.ariel.tarifacao.dominio.Rota;
+import br.ariel.tarifacao.dominio.TabelaFrete;
+import br.ariel.tarifacao.dominio.TabelaPublicada;
 import br.ariel.tarifacao.dominio.Transportadora;
 import java.time.Clock;
 import java.time.LocalDate;

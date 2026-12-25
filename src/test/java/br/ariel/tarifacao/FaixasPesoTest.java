@@ -3,6 +3,9 @@ package br.ariel.tarifacao;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import br.ariel.tarifacao.dominio.FaixaPeso;
+import br.ariel.tarifacao.dominio.FaixasInvalidasException;
+import br.ariel.tarifacao.dominio.FaixasPeso;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

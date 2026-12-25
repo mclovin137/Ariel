@@ -1,4 +1,4 @@
-package br.ariel.tarifacao;
+package br.ariel.tarifacao.dominio;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -19,7 +19,7 @@ public record FaixasPeso(List<FaixaPeso> itens) {
      * Valor do frete peso com peso de corte: quando a carga paga menos como se pesasse o início de uma
      * faixa seguinte, cobra-se esse valor. Sem isso, 99 kg podem custar mais que 100 kg.
      */
-    long valorCentavos(long pesoKg) {
+    public long valorCentavos(long pesoKg) {
         long menor = Long.MAX_VALUE;
         for (var faixa : itens) {
             if (faixa.contem(pesoKg)) {

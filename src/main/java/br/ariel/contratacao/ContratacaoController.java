@@ -1,7 +1,7 @@
 package br.ariel.contratacao;
 
-import br.ariel.tarifacao.dominio.Rota;
 import br.ariel.tarifacao.dominio.Carga;
+import br.ariel.tarifacao.dominio.Rota;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;

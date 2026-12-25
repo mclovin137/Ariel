@@ -1,4 +1,4 @@
-package br.ariel.tarifacao;
+package br.ariel.tarifacao.dominio;
 
 /** Versão de uma tabela de frete. Valores em centavos, percentuais em pontos-base (30 = 0,30%). */
 public record TabelaFrete(long id, int versao, FaixasPeso faixas, long freteMinimoCentavos, int adValoremBp,
