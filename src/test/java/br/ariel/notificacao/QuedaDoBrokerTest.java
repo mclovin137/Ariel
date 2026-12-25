@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import br.ariel.Cenario;
 import br.ariel.TesteIntegrado;
 import br.ariel.notificacao.dominio.Canal;
-import br.ariel.notificacao.dominio.Preferencia;
+import br.ariel.notificacao.dto.PreferenciaDTO;
 import br.ariel.rastreamento.actor.ReceberActor;
 import br.ariel.rastreamento.actor.RegistrarOcorrenciaActor;
 import br.ariel.rastreamento.dominio.CanalDeEntrada;
@@ -35,7 +35,7 @@ class QuedaDoBrokerTest {
             Optional.ofNullable(System.getenv("RABBIT_HOST")).orElse("localhost"), 5672);
 
     @Autowired
-    private Notificacao notificacao;
+    private Preferencias preferencias;
     @Autowired
     private ReceberActor receber;
     @Autowired
@@ -63,8 +63,8 @@ class QuedaDoBrokerTest {
         var rota = new Rota("MT", "MS");
         long transportadora = cenario.transportadora("Queda", rota, 50, 5);
         long cliente = cenario.cliente("Loja");
-        notificacao.configurarPreferencias(cliente,
-                List.of(new Preferencia(CodigoOcorrencia.ENTREGUE, Canal.WEBHOOK, DESTINOS.urlWebhook())));
+        preferencias.configurar(cliente,
+                List.of(new PreferenciaDTO(CodigoOcorrencia.ENTREGUE, Canal.WEBHOOK, DESTINOS.urlWebhook())));
         var esperados = new HashSet<String>();
         for (int i = 0; i < AVISOS; i++) {
             if (i == AVISOS / 3) {

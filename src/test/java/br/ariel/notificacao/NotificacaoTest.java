@@ -13,8 +13,10 @@ import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
 import br.ariel.contratacao.dto.EmbarqueDTO;
+import br.ariel.notificacao.actor.ContarParadosActor;
+import br.ariel.notificacao.builder.AvisoBuilder;
 import br.ariel.notificacao.dominio.Canal;
-import br.ariel.notificacao.dominio.Preferencia;
+import br.ariel.notificacao.dto.PreferenciaDTO;
 import br.ariel.rastreamento.actor.ReceberActor;
 import br.ariel.rastreamento.actor.RegistrarOcorrenciaActor;
 import br.ariel.rastreamento.dominio.CanalDeEntrada;
@@ -41,13 +43,15 @@ class NotificacaoTest {
     private static final LocalDateTime EM = LocalDateTime.of(2026, 12, 24, 14, 30);
 
     @Autowired
-    private Notificacao notificacao;
+    private Preferencias preferencias;
     @Autowired
     private ReceberActor receber;
     @Autowired
     private RegistrarOcorrenciaActor registrar;
     @Autowired
     private Cenario cenario;
+    @Autowired
+    private ContarParadosActor parados;
     @Autowired
     private JdbcClient jdbc;
     @Autowired
@@ -66,9 +70,9 @@ class NotificacaoTest {
     @Test
     void avisaSoOsFatosEscolhidosEUmaVez() throws Exception {
         long cliente = cenario.cliente("Loja");
-        notificacao.configurarPreferencias(cliente, List.of(
-                new Preferencia(CodigoOcorrencia.ENTREGUE, Canal.EMAIL, "loja@cliente.test"),
-                new Preferencia(CodigoOcorrencia.ENTREGUE, Canal.WEBHOOK, DESTINOS.urlWebhook())));
+        preferencias.configurar(cliente, List.of(
+                new PreferenciaDTO(CodigoOcorrencia.ENTREGUE, Canal.EMAIL, "loja@cliente.test"),
+                new PreferenciaDTO(CodigoOcorrencia.ENTREGUE, Canal.WEBHOOK, DESTINOS.urlWebhook())));
         var embarque = embarque(cliente);
         ocorrer(embarque, 0);
         ocorrer(embarque, 5);
@@ -87,20 +91,24 @@ class NotificacaoTest {
     @Test
     void todoFatoTemTextoProprio() {
         assertEquals(CodigoOcorrencia.values().length,
-                java.util.Arrays.stream(CodigoOcorrencia.values()).map(Textos::de).distinct().count());
+                java.util.Arrays.stream(CodigoOcorrencia.values()).map(AvisoBuilder::texto).distinct().count());
     }
 
     @Test
     void tentaDeNovoEDesisteNaQuintaFalha() {
         long cliente = cenario.cliente("Falha");
-        notificacao.configurarPreferencias(cliente,
-                List.of(new Preferencia(CodigoOcorrencia.AVARIA, Canal.WEBHOOK, "http://127.0.0.1:1/fechada")));
+        preferencias.configurar(cliente,
+                List.of(new PreferenciaDTO(CodigoOcorrencia.AVARIA, Canal.WEBHOOK, "http://127.0.0.1:1/fechada")));
         var embarque = embarque(cliente);
         ocorrer(embarque, 3);
         await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> {
-            jdbc.sql("update notificacao.envio set proxima_em = now() where estado = 'PENDENTE'").update();
+            // Só o aviso deste teste: adiantar os outros prenderia a fila com o destino que goteja.
+            jdbc.sql("update notificacao.envio set proxima_em = now() where estado = 'PENDENTE' and embarque_id = ?")
+                    .param(embarque.id()).update();
             assertEquals(1, contar(embarque, "FALHOU"));
         });
+        assertEquals(1, parados.enviosFalhos());
+        assertEquals(0, parados.eventosParados());
         assertEquals(5, jdbc.sql("select tentativas from notificacao.envio where embarque_id = ?").param(embarque.id())
                 .query(Integer.class).single());
     }
@@ -108,13 +116,13 @@ class NotificacaoTest {
     @Test
     void destinoQueGotejaNaoPrendeOsAvisosDosOutros() {
         long lento = cenario.cliente("Lento");
-        var preferencias = java.util.stream.IntStream.range(0, 20).mapToObj(i -> new Preferencia(
+        var itens = java.util.stream.IntStream.range(0, 20).mapToObj(i -> new PreferenciaDTO(
                 CodigoOcorrencia.ENTREGUE, Canal.WEBHOOK, DESTINOS.urlWebhook().replace("/avisos", "/goteja?" + i))).toList();
-        notificacao.configurarPreferencias(lento, preferencias);
+        preferencias.configurar(lento, itens);
         ocorrer(embarque(lento), 5);
         long outro = cenario.cliente("Outro");
-        notificacao.configurarPreferencias(outro,
-                List.of(new Preferencia(CodigoOcorrencia.ENTREGUE, Canal.WEBHOOK, DESTINOS.urlWebhook())));
+        preferencias.configurar(outro,
+                List.of(new PreferenciaDTO(CodigoOcorrencia.ENTREGUE, Canal.WEBHOOK, DESTINOS.urlWebhook())));
         var embarque = embarque(outro);
         ocorrer(embarque, 5);
         await().atMost(Duration.ofSeconds(20)).until(() -> contar(embarque, "ENVIADO") == 1);
