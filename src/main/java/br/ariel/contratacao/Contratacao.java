@@ -1,6 +1,6 @@
 package br.ariel.contratacao;
 
-import br.ariel.acesso.Cadastros;
+import br.ariel.acesso.actor.BuscarClienteActor;
 import br.ariel.acesso.dominio.Papel;
 import br.ariel.acesso.integracao.Identidade;
 import br.ariel.contratacao.FonteDeOfertas.Pedido;
@@ -46,14 +46,14 @@ public class Contratacao {
     private final Contratos contratos;
     private final EmissorCte emissor;
     private final Tarifacao tarifacao;
-    private final Cadastros cadastros;
+    private final BuscarClienteActor clientes;
     private final Identidade identidade;
     private final ApplicationEventPublisher eventos;
     private final MeterRegistry metricas;
     private final CalculadoraFrete calculadora = new CalculadoraFrete();
 
     Contratacao(TabelasProprias proprias, ApisExternas externas, ConsultaParalela consulta, Contratos contratos,
-                EmissorCte emissor, Tarifacao tarifacao, Cadastros cadastros, Identidade identidade,
+                EmissorCte emissor, Tarifacao tarifacao, BuscarClienteActor clientes, Identidade identidade,
                 ApplicationEventPublisher eventos, MeterRegistry metricas) {
         this.proprias = proprias;
         this.externas = externas;
@@ -61,7 +61,7 @@ public class Contratacao {
         this.contratos = contratos;
         this.emissor = emissor;
         this.tarifacao = tarifacao;
-        this.cadastros = cadastros;
+        this.clientes = clientes;
         this.identidade = identidade;
         this.eventos = eventos;
         this.metricas = metricas;
@@ -70,7 +70,7 @@ public class Contratacao {
     /** Sem transação: não segura conexão do banco enquanto espera transportadoras. */
     public Cotacao cotar(Long clienteInformado, Rota rota, Carga carga, Ranking.Pesos pesos) {
         long clienteId = identidade.clienteDaOperacao(clienteInformado);
-        if (identidade.atual().papel() == Papel.OPERADOR && cadastros.cliente(clienteId).isEmpty()) {
+        if (identidade.atual().papel() == Papel.OPERADOR && clientes.executar(clienteId).isEmpty()) {
             throw new IllegalArgumentException("cliente não encontrado");
         }
         Uf.de(rota.ufOrigem());
@@ -123,7 +123,7 @@ public class Contratacao {
         if (cotacao.criadaEm().isBefore(Instant.now().minus(VALIDADE_COTACAO))) {
             throw new IllegalStateException("esta cotação venceu; cote de novo");
         }
-        var tomador = cadastros.cliente(cotacao.clienteId()).orElseThrow();
+        var tomador = clientes.executar(cotacao.clienteId()).orElseThrow();
         // Sem isto, um cliente registraria a nota de outro e receberia as ocorrências dela.
         if (identidade.atual().papel() == Papel.CLIENTE
                 && !notas.stream().allMatch(n -> n.cnpjEmissor().equals(tomador.cnpj()))) {

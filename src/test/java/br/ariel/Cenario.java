@@ -1,6 +1,7 @@
 package br.ariel;
 
-import br.ariel.acesso.Cadastros;
+import br.ariel.acesso.actor.BuscarClienteActor;
+import br.ariel.acesso.actor.CriarClienteActor;
 import br.ariel.acesso.dominio.Papel;
 import br.ariel.acesso.integracao.Usuario;
 import br.ariel.contratacao.Contratacao;
@@ -25,12 +26,15 @@ public class Cenario {
     private static final AtomicLong SEQUENCIA = new AtomicLong();
 
     private final Tarifacao tarifacao;
-    private final Cadastros cadastros;
+    private final CriarClienteActor criarCliente;
+    private final BuscarClienteActor clientes;
     private final Contratacao contratacao;
 
-    Cenario(Tarifacao tarifacao, Cadastros cadastros, Contratacao contratacao) {
+    Cenario(Tarifacao tarifacao, CriarClienteActor criarCliente, BuscarClienteActor clientes,
+            Contratacao contratacao) {
         this.tarifacao = tarifacao;
-        this.cadastros = cadastros;
+        this.criarCliente = criarCliente;
+        this.clientes = clientes;
         this.contratacao = contratacao;
     }
 
@@ -40,7 +44,7 @@ public class Cenario {
     }
 
     public long cliente(String nome) {
-        return cadastros.criarCliente(cnpj(), nome);
+        return criarCliente.executar(cnpj(), nome);
     }
 
     /** Transportadora com uma faixa única e tabela publicada desde ontem. */
@@ -54,7 +58,7 @@ public class Cenario {
 
     /** Nota emitida pelo próprio cliente. */
     public NotaFiscal nota(long clienteId) {
-        return new NotaFiscal(cadastros.cliente(clienteId).orElseThrow().cnpj(), 1, SEQUENCIA.incrementAndGet());
+        return new NotaFiscal(clientes.executar(clienteId).orElseThrow().cnpj(), 1, SEQUENCIA.incrementAndGet());
     }
 
     public Embarque embarque(long clienteId, Rota rota, NotaFiscal nota) {

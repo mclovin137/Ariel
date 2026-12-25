@@ -12,7 +12,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
+import br.ariel.acesso.actor.CriarUsuarioActor;
+import br.ariel.acesso.dominio.Conta;
 import br.ariel.acesso.dominio.Papel;
+import br.ariel.acesso.dto.NovoUsuarioDTO;
 import br.ariel.acesso.integracao.Identidade;
 import br.ariel.acesso.integracao.LimiteDeLogin;
 import br.ariel.acesso.integracao.Usuario;
@@ -28,6 +31,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.MockMvc;
 
 @TesteIntegrado
@@ -36,7 +40,9 @@ class AcessoTest {
     @Autowired
     private MockMvc http;
     @Autowired
-    private Cadastros cadastros;
+    private CriarUsuarioActor criarUsuario;
+    @Autowired
+    private UserDetailsService usuarios;
 
     @Test
     void loginAbreSessaoESenhaErradaDa401() throws Exception {
@@ -95,12 +101,12 @@ class AcessoTest {
     @Test
     void usuarioPrecisaDeSenhaLonga() throws Exception {
         assertThrows(IllegalArgumentException.class,
-                () -> cadastros.criarUsuario("a@b.test", "curta", Papel.OPERADOR, null));
+                () -> criarUsuario.executar("a@b.test", "curta", Papel.OPERADOR, null));
         http.perform(post("/api/usuarios").with(Sessoes.operador()).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"novo@y.test\",\"senha\":\"123456789012\",\"papel\":\"OPERADOR\"}"))
                 .andExpect(status().isCreated());
-        assertEquals(Papel.OPERADOR, cadastros.loadUserByUsername("NOVO@y.test").papel());
+        assertEquals(Papel.OPERADOR, ((Usuario) usuarios.loadUserByUsername("NOVO@y.test")).papel());
     }
 
     @Test
@@ -161,5 +167,11 @@ class AcessoTest {
         agora[0] = agora[0].plus(Duration.ofSeconds(121));
         assertTrue(limite.permitir("a", 10));
         assertEquals(1, limite.chavesGuardadas());
+    }
+
+    @Test
+    void senhaEHashNaoAparecemEmTexto() {
+        assertFalse(new NovoUsuarioDTO("a@b.test", "senha-secreta", Papel.OPERADOR, null).toString().contains("secreta"));
+        assertFalse(new Conta(1, "a@b.test", "hash-secreto", Papel.OPERADOR, null).toString().contains("secreto"));
     }
 }
