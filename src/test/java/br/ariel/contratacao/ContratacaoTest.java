@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
+import br.ariel.contratacao.actor.RegistrarDesfechoActor;
 import br.ariel.contratacao.dominio.Cotacao;
 import br.ariel.contratacao.dominio.DiasUteis;
 import br.ariel.contratacao.dominio.NotaFiscal;
@@ -42,6 +43,8 @@ class ContratacaoTest {
     private CriarRascunhoActor criarRascunho;
     @Autowired
     private PublicarTabelaActor publicar;
+    @Autowired
+    private RegistrarDesfechoActor desfecho;
     @Autowired
     private Cenario cenario;
     @Autowired
@@ -197,7 +200,7 @@ class ContratacaoTest {
             Cenario.entrarComo(cliente);
             assertEquals(null, contratacao.cotar(null, rota, new Carga(1, 0, 0), Contratacao.PESOS_PADRAO).opcoes()
                     .getFirst().desempenhoBp());
-            contratacao.registrarDesfecho(cenario.embarque(cliente, rota, cenario.nota(cliente)).id(), i > 0);
+            desfecho.executar(cenario.embarque(cliente, rota, cenario.nota(cliente)).id(), i > 0);
         }
         Cenario.entrarComo(cliente);
         assertEquals(8_000, contratacao.cotar(null, rota, new Carga(1, 0, 0), Contratacao.PESOS_PADRAO).opcoes()

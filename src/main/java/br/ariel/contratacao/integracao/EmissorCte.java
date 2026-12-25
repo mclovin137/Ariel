@@ -1,9 +1,9 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.integracao;
 
-import br.ariel.acesso.dominio.Cliente;
 import br.ariel.contratacao.dominio.ChaveCte;
+import br.ariel.contratacao.dominio.CteAutorizado;
+import br.ariel.contratacao.dominio.DadosDoCte;
 import br.ariel.contratacao.dominio.Uf;
-import br.ariel.tarifacao.dominio.Transportadora;
 import java.io.InputStream;
 import java.io.StringReader;
 import java.io.StringWriter;
@@ -17,7 +17,6 @@ import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.YearMonth;
-import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
@@ -62,14 +61,7 @@ import org.xml.sax.SAXException;
  * certificado gerado na subida e sem valor fiscal.
  */
 @Component
-class EmissorCte {
-
-    record Dados(Transportadora transportadora, Cliente tomador, Uf origem, Uf destino, long totalCentavos,
-                 long pesoKg, long valorNotaCentavos, long numero, ZonedDateTime emissao) {
-    }
-
-    record Autorizado(ChaveCte chave, String protocolo, String xml) {
-    }
+public class EmissorCte {
 
     private static final String NS = "http://www.portalfiscal.inf.br/cte";
     private static final String SEM_VALOR = "CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL";
@@ -112,7 +104,7 @@ class EmissorCte {
         return Objects.requireNonNull(EmissorCte.class.getResourceAsStream("/xsd/cte-4.00/" + arquivo), arquivo);
     }
 
-    Autorizado emitir(Dados d) {
+    public CteAutorizado emitir(DadosDoCte d) {
         int codigo = sorteio.nextInt(100_000_000);
         var chave = ChaveCte.gerar(d.origem().codigo, YearMonth.from(d.emissao()), d.transportadora().cnpj(), SERIE,
                 d.numero(), codigo);
@@ -122,7 +114,7 @@ class EmissorCte {
             String xml = texto(documento);
             validar(xml);
             // O simulador autoriza tudo o que passa no esquema.
-            return new Autorizado(chave, "SIMULADO%011d".formatted(d.numero()), xml);
+            return new CteAutorizado(chave, "SIMULADO%011d".formatted(d.numero()), xml);
         } catch (GeneralSecurityException | MarshalException | XMLSignatureException | TransformerException
                 | ParserConfigurationException e) {
             throw new IllegalStateException("não foi possível emitir o CT-e simulado", e);
@@ -142,7 +134,7 @@ class EmissorCte {
         }
     }
 
-    private static Document montar(Dados d, ChaveCte chave, int codigo) throws ParserConfigurationException {
+    private static Document montar(DadosDoCte d, ChaveCte chave, int codigo) throws ParserConfigurationException {
         var documento = DocumentBuilderFactory.newNSInstance().newDocumentBuilder().newDocument();
         var cte = documento.createElementNS(NS, "CTe");
         documento.appendChild(cte);

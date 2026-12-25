@@ -1,6 +1,8 @@
 package br.ariel.rastreamento;
 
-import br.ariel.contratacao.Contratacao;
+import br.ariel.contratacao.actor.AcharEmbarqueActor;
+import br.ariel.contratacao.actor.LocalizarEmbarqueActor;
+import br.ariel.contratacao.actor.RegistrarDesfechoActor;
 import br.ariel.contratacao.dominio.Embarque;
 import br.ariel.contratacao.dominio.EmbarqueCriado;
 import br.ariel.contratacao.dominio.NotaFiscal;
@@ -30,14 +32,18 @@ public class Rastreamento {
     }
 
     private final Registros registros;
-    private final Contratacao contratacao;
+    private final AcharEmbarqueActor achar;
+    private final LocalizarEmbarqueActor localizar;
+    private final RegistrarDesfechoActor desfecho;
     private final ApplicationEventPublisher eventos;
     private final MeterRegistry metricas;
 
-    Rastreamento(Registros registros, Contratacao contratacao, ApplicationEventPublisher eventos,
-                 MeterRegistry metricas) {
+    Rastreamento(Registros registros, AcharEmbarqueActor achar, LocalizarEmbarqueActor localizar,
+                 RegistrarDesfechoActor desfecho, ApplicationEventPublisher eventos, MeterRegistry metricas) {
         this.registros = registros;
-        this.contratacao = contratacao;
+        this.achar = achar;
+        this.localizar = localizar;
+        this.desfecho = desfecho;
         this.eventos = eventos;
         this.metricas = metricas;
     }
@@ -56,12 +62,12 @@ public class Rastreamento {
 
     @Transactional
     public Resultado registrarPorChave(long recebimentoId, long transportadoraId, String chaveCte, Ocorrencia o) {
-        return registrar(recebimentoId, transportadoraId, contratacao.embarquePorChave(chaveCte), o);
+        return registrar(recebimentoId, transportadoraId, localizar.porChave(chaveCte), o);
     }
 
     @Transactional
     public Resultado registrarPorNota(long recebimentoId, long transportadoraId, NotaFiscal nota, Ocorrencia o) {
-        return registrar(recebimentoId, transportadoraId, contratacao.embarquePorNota(nota), o);
+        return registrar(recebimentoId, transportadoraId, localizar.porNota(nota), o);
     }
 
     @Transactional
@@ -91,7 +97,7 @@ public class Rastreamento {
                     embarque.chaveCte(), codigo.get(), o.em()));
         }
         if (depois.estado() == EstadoEmbarque.ENTREGUE) {
-            contratacao.registrarDesfecho(embarque.id(), !depois.atraso());
+            desfecho.executar(embarque.id(), !depois.atraso());
         }
         return concluir(recebimentoId, Resultado.ACEITO, null);
     }
@@ -104,7 +110,7 @@ public class Rastreamento {
 
     /** Vazio também para embarque de outro cliente. */
     public Optional<LinhaDoTempo> linhaDoTempo(long embarqueId) {
-        return contratacao.consultarEmbarque(embarqueId)
+        return achar.executar(embarqueId)
                 .map(e -> new LinhaDoTempo(registros.situacao(e.id()), registros.linhaDoTempo(e.id())));
     }
 

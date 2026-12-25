@@ -1,5 +1,7 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.integracao;
 
+import br.ariel.contratacao.dominio.PedidoDeOferta;
+import br.ariel.contratacao.dominio.Proposta;
 import br.ariel.tarifacao.dominio.ItemFrete;
 import br.ariel.tarifacao.dominio.Transportadora;
 import java.net.URI;
@@ -11,7 +13,7 @@ import java.util.List;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Camada anticorrupção da API de uma transportadora: traduz o contrato dela para o do Ariel. */
-class ApiTransportadora implements FonteDeOfertas {
+class ApiTransportadora implements IFonteDeOfertas {
 
     record Requisicao(String ufOrigem, String ufDestino, long pesoKg, long cubagemDm3, long valorNotaCentavos) {
     }
@@ -44,7 +46,7 @@ class ApiTransportadora implements FonteDeOfertas {
     }
 
     @Override
-    public List<Proposta> consultar(Pedido p) throws Exception {
+    public List<Proposta> consultar(PedidoDeOferta p) throws Exception {
         var corpo = json.writeValueAsString(new Requisicao(p.rota().ufOrigem(), p.rota().ufDestino(),
                 p.carga().pesoRealKg(), p.carga().cubagemDm3(), p.carga().valorNotaCentavos()));
         var requisicao = HttpRequest.newBuilder(endereco).timeout(PRAZO).header("Content-Type", "application/json")

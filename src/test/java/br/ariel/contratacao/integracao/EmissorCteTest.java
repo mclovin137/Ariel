@@ -1,4 +1,4 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.integracao;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.ariel.acesso.dominio.Cliente;
+import br.ariel.contratacao.dominio.DadosDoCte;
 import br.ariel.contratacao.dominio.Uf;
 import br.ariel.tarifacao.dominio.Calendario;
 import br.ariel.tarifacao.dominio.Transportadora;
@@ -36,8 +37,8 @@ class EmissorCteTest {
                 "<!DOCTYPE x SYSTEM \"http://exemplo.invalid/x.dtd\">" + xml));
     }
 
-    private static EmissorCte.Dados dados(String cnpj, Uf origem, Uf destino) {
-        return new EmissorCte.Dados(new Transportadora(1, cnpj, "Ventania"),
+    private static DadosDoCte dados(String cnpj, Uf origem, Uf destino) {
+        return new DadosDoCte(new Transportadora(1, cnpj, "Ventania"),
                 new Cliente(1, "98ZYX76501DE10", "Loja"), origem, destino, 51_690, 380, 4_500_000, 7, EMISSAO);
     }
 }

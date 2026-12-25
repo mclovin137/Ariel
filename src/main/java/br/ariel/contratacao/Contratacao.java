@@ -3,16 +3,24 @@ package br.ariel.contratacao;
 import br.ariel.acesso.actor.BuscarClienteActor;
 import br.ariel.acesso.dominio.Papel;
 import br.ariel.acesso.integracao.Identidade;
-import br.ariel.contratacao.FonteDeOfertas.Pedido;
-import br.ariel.contratacao.FonteDeOfertas.Proposta;
+import br.ariel.contratacao.dao.CotacaoDAO;
+import br.ariel.contratacao.dao.EmbarqueDAO;
 import br.ariel.contratacao.dominio.Cotacao;
+import br.ariel.contratacao.dominio.DadosDoCte;
 import br.ariel.contratacao.dominio.DiasUteis;
 import br.ariel.contratacao.dominio.Embarque;
 import br.ariel.contratacao.dominio.EmbarqueCriado;
 import br.ariel.contratacao.dominio.NotaFiscal;
 import br.ariel.contratacao.dominio.Oferta;
+import br.ariel.contratacao.dominio.PedidoDeOferta;
+import br.ariel.contratacao.dominio.Proposta;
 import br.ariel.contratacao.dominio.Ranking;
 import br.ariel.contratacao.dominio.Uf;
+import br.ariel.contratacao.integracao.ApisExternas;
+import br.ariel.contratacao.integracao.ConsultaParalela;
+import br.ariel.contratacao.integracao.EmissorCte;
+import br.ariel.contratacao.integracao.IFonteDeOfertas;
+import br.ariel.contratacao.integracao.TabelasProprias;
 import br.ariel.tarifacao.actor.BuscarTabelaActor;
 import br.ariel.tarifacao.actor.BuscarTransportadoraActor;
 import br.ariel.tarifacao.dominio.CalculadoraFrete;
@@ -30,7 +38,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,13 +54,16 @@ public class Contratacao {
         }
     }
 
+    private static final int LIMITE_LISTA = 200;
+    private static final int LIMITE_BUSCA = 20;
     private static final Duration VALIDADE_COTACAO = Duration.ofDays(7);
     public static final Ranking.Pesos PESOS_PADRAO = new Ranking.Pesos(5, 3, 2);
 
     private final TabelasProprias proprias;
     private final ApisExternas externas;
     private final ConsultaParalela consulta;
-    private final Contratos contratos;
+    private final EmbarqueDAO contratos;
+    private final CotacaoDAO cotacoes;
     private final EmissorCte emissor;
     private final BuscarTransportadoraActor transportadoras;
     private final BuscarTabelaActor tabelas;
@@ -63,7 +73,8 @@ public class Contratacao {
     private final MeterRegistry metricas;
     private final CalculadoraFrete calculadora = new CalculadoraFrete();
 
-    Contratacao(TabelasProprias proprias, ApisExternas externas, ConsultaParalela consulta, Contratos contratos,
+    Contratacao(TabelasProprias proprias, ApisExternas externas, ConsultaParalela consulta, EmbarqueDAO contratos,
+                CotacaoDAO cotacoes,
                 EmissorCte emissor, BuscarTransportadoraActor transportadoras, BuscarTabelaActor tabelas,
                 BuscarClienteActor clientes, Identidade identidade,
                 ApplicationEventPublisher eventos, MeterRegistry metricas) {
@@ -71,6 +82,7 @@ public class Contratacao {
         this.externas = externas;
         this.consulta = consulta;
         this.contratos = contratos;
+        this.cotacoes = cotacoes;
         this.emissor = emissor;
         this.transportadoras = transportadoras;
         this.tabelas = tabelas;
@@ -88,12 +100,12 @@ public class Contratacao {
         }
         Uf.de(rota.ufOrigem());
         Uf.de(rota.ufDestino());
-        var fontes = new ArrayList<FonteDeOfertas>(externas.fontes());
+        var fontes = new ArrayList<IFonteDeOfertas>(externas.fontes());
         fontes.addFirst(proprias);
-        var resultado = consulta.consultar(fontes, new Pedido(rota, carga, LocalDate.now(Calendario.FUSO)));
+        var resultado = consulta.consultar(fontes, new PedidoDeOferta(rota, carga, LocalDate.now(Calendario.FUSO)));
         var cotacao = new Cotacao(UUID.randomUUID(), clienteId, rota, carga, ranquear(resultado.propostas(), pesos),
                 resultado.semResposta(), CalculadoraFrete.VERSAO_REGRA, Instant.now().truncatedTo(ChronoUnit.MICROS));
-        contratos.salvar(cotacao);
+        cotacoes.salvar(cotacao);
         metricas.counter("ariel.cotacoes", "completa", String.valueOf(cotacao.semResposta().isEmpty())).increment();
         return cotacao;
     }
@@ -114,7 +126,7 @@ public class Contratacao {
     }
 
     public Optional<Cotacao> cotacao(UUID id) {
-        return contratos.cotacao(id).filter(c -> identidade.podeVer(c.clienteId()));
+        return cotacoes.buscar(id).filter(c -> identidade.podeVer(c.clienteId()));
     }
 
     /** Refaz a conta de cada opção. Existe uma só regra; ao criar a segunda, escolha pela {@code versaoRegra}. */
@@ -146,33 +158,23 @@ public class Contratacao {
             throw new IllegalArgumentException("informe ao menos uma nota fiscal");
         }
         var agora = ZonedDateTime.now(Calendario.FUSO);
-        var cte = emissor.emitir(new EmissorCte.Dados(transportadoras.executar(transportadoraId).orElseThrow(),
+        var cte = emissor.emitir(new DadosDoCte(transportadoras.executar(transportadoraId).orElseThrow(),
                 tomador, Uf.de(cotacao.rota().ufOrigem()),
                 Uf.de(cotacao.rota().ufDestino()), opcao.totalCentavos(), cotacao.carga().pesoTaxadoKg(),
                 cotacao.carga().valorNotaCentavos(), contratos.proximoNumeroCte(), agora));
-        long id;
-        try {
-            id = contratos.criarEmbarque(cotacao, opcao, DiasUteis.somar(agora.toLocalDate(), opcao.prazoDiasUteis()),
-                    motivo, cte);
-        } catch (DuplicateKeyException e) {
-            throw new IllegalStateException("esta cotação já foi contratada", e);
-        }
-        try {
-            notas.forEach(n -> contratos.vincularNota(id, n));
-        } catch (DuplicateKeyException e) {
-            throw new IllegalStateException("uma das notas fiscais já está em outro embarque", e);
-        }
+        long id = contratos.criar(cotacao, opcao, DiasUteis.somar(agora.toLocalDate(), opcao.prazoDiasUteis()), motivo, cte);
+        notas.forEach(n -> contratos.vincularNota(id, n));
         eventos.publishEvent(new EmbarqueCriado(id, cte.chave().valor()));
-        return contratos.embarque(id).orElseThrow();
+        return contratos.buscar(id).orElseThrow();
     }
 
     /** Vazio também quando o embarque é de outro cliente: quem pergunta não fica sabendo que ele existe. */
     public Optional<Embarque> consultarEmbarque(long id) {
-        return contratos.embarque(id).filter(e -> identidade.podeVer(e.clienteId()));
+        return contratos.buscar(id).filter(e -> identidade.podeVer(e.clienteId()));
     }
 
     public List<Embarque> embarques() {
-        return contratos.embarques(identidade.atual().clienteId());
+        return contratos.listar(identidade.atual().clienteId(), LIMITE_LISTA);
     }
 
     /** Só embarques que o usuário pode ver; de outro cliente, a lista vem vazia. */
@@ -180,26 +182,11 @@ public class Contratacao {
         if ((chaveCte == null) == (numeroNota == null)) {
             throw new IllegalArgumentException("informe a chave do CT-e ou o número da nota");
         }
-        return chaveCte == null ? contratos.porNumeroDaNota(numeroNota, identidade.atual().clienteId())
+        return chaveCte == null ? contratos.porNumeroDaNota(numeroNota, identidade.atual().clienteId(), LIMITE_BUSCA)
                 : contratos.porChave(chaveCte).filter(e -> identidade.podeVer(e.clienteId())).stream().toList();
     }
 
     public String xmlCte(Embarque embarque) {
         return contratos.xml(embarque.id());
-    }
-
-    /** Uso entre módulos, sem usuário: quem chama já autenticou a transportadora. */
-    public Optional<Embarque> embarquePorChave(String chaveCte) {
-        return contratos.porChave(chaveCte);
-    }
-
-    /** Uso entre módulos, sem usuário. */
-    public Optional<Embarque> embarquePorNota(NotaFiscal nota) {
-        return contratos.porNota(nota);
-    }
-
-    /** Alimenta o desempenho usado no ranking. */
-    public void registrarDesfecho(long embarqueId, boolean noPrazo) {
-        contratos.registrarDesfecho(embarqueId, noPrazo);
     }
 }
