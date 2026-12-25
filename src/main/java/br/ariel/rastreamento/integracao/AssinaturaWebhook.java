@@ -1,4 +1,4 @@
-package br.ariel.rastreamento;
+package br.ariel.rastreamento.integracao;
 
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;

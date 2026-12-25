@@ -13,7 +13,8 @@ import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
 import br.ariel.contratacao.dto.EmbarqueDTO;
-import br.ariel.rastreamento.Rastreamento;
+import br.ariel.rastreamento.actor.ReceberActor;
+import br.ariel.rastreamento.actor.RegistrarOcorrenciaActor;
 import br.ariel.rastreamento.dominio.CanalDeEntrada;
 import br.ariel.rastreamento.dominio.CodigoOcorrencia;
 import br.ariel.rastreamento.dominio.Ocorrencia;
@@ -40,7 +41,9 @@ class NotificacaoTest {
     @Autowired
     private Notificacao notificacao;
     @Autowired
-    private Rastreamento rastreamento;
+    private ReceberActor receber;
+    @Autowired
+    private RegistrarOcorrenciaActor registrar;
     @Autowired
     private Cenario cenario;
     @Autowired
@@ -143,8 +146,8 @@ class NotificacaoTest {
     }
 
     private void ocorrer(EmbarqueDTO e, int codigo) {
-        long recebimento = rastreamento.receber(CanalDeEntrada.WEBHOOK, e.transportadoraId(), "teste");
-        rastreamento.registrarPorChave(recebimento, e.transportadoraId(), e.chaveCte(),
+        long recebimento = receber.executar(CanalDeEntrada.WEBHOOK, e.transportadoraId(), "teste");
+        registrar.porChave(recebimento, e.transportadoraId(), e.chaveCte(),
                 new Ocorrencia(codigo, EM.plusHours(codigo), ""));
     }
 

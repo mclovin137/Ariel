@@ -1,2 +1,4 @@
-/** Ocorrências e estado do embarque. */
 package br.ariel.rastreamento;
+
+/** Ocorrências e estado do embarque. */
+

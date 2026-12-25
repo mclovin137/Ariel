@@ -1,4 +1,4 @@
-package br.ariel.rastreamento;
+package br.ariel.rastreamento.integracao;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
