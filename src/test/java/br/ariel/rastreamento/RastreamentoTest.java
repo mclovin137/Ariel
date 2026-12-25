@@ -14,9 +14,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
-import br.ariel.contratacao.ChaveCte;
-import br.ariel.contratacao.Embarque;
-import br.ariel.contratacao.NotaFiscal;
+import br.ariel.contratacao.dominio.ChaveCte;
+import br.ariel.contratacao.dominio.Embarque;
+import br.ariel.contratacao.dominio.NotaFiscal;
 import br.ariel.tarifacao.dominio.Rota;
 import java.time.YearMonth;
 import java.util.HexFormat;

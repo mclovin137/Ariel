@@ -1,6 +1,6 @@
 package br.ariel.rastreamento;
 
-import br.ariel.contratacao.ChaveCte;
+import br.ariel.contratacao.dominio.ChaveCte;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

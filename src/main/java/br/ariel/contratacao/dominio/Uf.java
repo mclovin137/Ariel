@@ -1,7 +1,7 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.dominio;
 
 /** Código do IBGE da UF e da capital. O CT-e simulado usa a capital como município. */
-enum Uf {
+public enum Uf {
     RO(11, "Porto Velho", 1100205), AC(12, "Rio Branco", 1200401), AM(13, "Manaus", 1302603),
     RR(14, "Boa Vista", 1400100), PA(15, "Belém", 1501402), AP(16, "Macapá", 1600303),
     TO(17, "Palmas", 1721000), MA(21, "São Luís", 2111300), PI(22, "Teresina", 2211001),
@@ -12,9 +12,9 @@ enum Uf {
     SC(42, "Florianópolis", 4205407), RS(43, "Porto Alegre", 4314902), MS(50, "Campo Grande", 5002704),
     MT(51, "Cuiabá", 5103403), GO(52, "Goiânia", 5208707), DF(53, "Brasília", 5300108);
 
-    final int codigo;
-    final String capital;
-    final int codigoCapital;
+    public final int codigo;
+    public final String capital;
+    public final int codigoCapital;
 
     Uf(int codigo, String capital, int codigoCapital) {
         this.codigo = codigo;
@@ -22,7 +22,7 @@ enum Uf {
         this.codigoCapital = codigoCapital;
     }
 
-    static Uf de(String sigla) {
+    public static Uf de(String sigla) {
         try {
             return valueOf(sigla);
         } catch (IllegalArgumentException e) {

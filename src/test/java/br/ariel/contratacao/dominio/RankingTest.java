@@ -1,9 +1,9 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.dominio;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import br.ariel.contratacao.Ranking.Pesos;
+import br.ariel.contratacao.dominio.Ranking.Pesos;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

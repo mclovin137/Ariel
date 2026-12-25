@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.ariel.acesso.dominio.Cliente;
+import br.ariel.contratacao.dominio.Uf;
 import br.ariel.tarifacao.dominio.Calendario;
 import br.ariel.tarifacao.dominio.Transportadora;
 import java.time.ZonedDateTime;

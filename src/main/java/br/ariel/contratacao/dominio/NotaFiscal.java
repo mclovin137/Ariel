@@ -1,4 +1,4 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.dominio;
 
 /** Identificação da nota, que é o que o OCOREN informa. */
 public record NotaFiscal(String cnpjEmissor, int serie, long numero) {

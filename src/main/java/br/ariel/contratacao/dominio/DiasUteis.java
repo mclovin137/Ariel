@@ -1,15 +1,15 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.dominio;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 
 /** Soma dias úteis de segunda a sexta. Feriados não entram na conta. */
-final class DiasUteis {
+public final class DiasUteis {
 
     private DiasUteis() {
     }
 
-    static LocalDate somar(LocalDate inicio, int dias) {
+    public static LocalDate somar(LocalDate inicio, int dias) {
         var data = inicio;
         for (int restantes = dias; restantes > 0; ) {
             data = data.plusDays(1);

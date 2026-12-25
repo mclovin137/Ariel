@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
-import br.ariel.contratacao.Embarque;
+import br.ariel.contratacao.dominio.Embarque;
 import br.ariel.rastreamento.CodigoOcorrencia;
 import br.ariel.rastreamento.Ocorrencia;
 import br.ariel.rastreamento.Rastreamento;
