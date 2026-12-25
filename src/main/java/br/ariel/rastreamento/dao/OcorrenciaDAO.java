@@ -29,11 +29,13 @@ public class OcorrenciaDAO {
                 .param("d", o.descricao()).param("r", recebimentoId).update() == 1;
     }
 
+    /** Os mais recentes, em ordem de acontecimento: passado o limite, quem sai é o fato antigo. */
     public List<FatoRegistrado> listar(long embarqueId, int limite) {
         return jdbc.sql("""
-                select o.codigo, o.em, o.descricao, r.canal, o.fora_de_ordem
+                select * from (
+                select o.id, o.codigo, o.em, o.descricao, r.canal, o.fora_de_ordem
                   from rastreamento.ocorrencia o join rastreamento.recebimento r on r.id = o.recebimento_id
-                 where o.embarque_id = ? order by o.em, o.id limit ?""").params(embarqueId, limite)
+                 where o.embarque_id = ? order by o.em desc, o.id desc limit ?) recentes order by em, id""").params(embarqueId, limite)
                 .query((rs, i) -> new FatoRegistrado(rs.getInt("codigo"),
                         CodigoOcorrencia.de(rs.getInt("codigo")).map(Enum::name).orElse("DESCONHECIDO"),
                         rs.getObject("em", LocalDateTime.class), rs.getString("descricao"), rs.getString("canal"),

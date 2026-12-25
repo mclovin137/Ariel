@@ -174,4 +174,20 @@ class AcessoTest {
         assertFalse(new NovoUsuarioDTO("a@b.test", "senha-secreta", Papel.OPERADOR, null).toString().contains("secreta"));
         assertFalse(new Conta(1, "a@b.test", "hash-secreto", Papel.OPERADOR, null).toString().contains("secreto"));
     }
+
+    @Test
+    void cadastroRecusadoNaoVira500() throws Exception {
+        String cliente = "{\"cnpj\": \"12ABC34501DE77\", \"nome\": \"Loja\"}";
+        cadastrar("/api/clientes", cliente).andExpect(status().isCreated());
+        cadastrar("/api/clientes", cliente).andExpect(status().isConflict());
+        cadastrar("/api/clientes", cliente.replace("77", "78").replace("Loja", "a\\u0000")).andExpect(status().isBadRequest());
+        String usuario = "{\"email\":\"v@y.test\",\"senha\":\"123456789012\",\"papel\":\"CLIENTE\",\"clienteId\":%s}";
+        cadastrar("/api/usuarios", usuario.formatted("null")).andExpect(status().isBadRequest());
+        cadastrar("/api/usuarios", usuario.formatted("999999")).andExpect(status().isBadRequest());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions cadastrar(String caminho, String corpo) throws Exception {
+        return http.perform(post(caminho).with(Sessoes.operador()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(corpo));
+    }
 }

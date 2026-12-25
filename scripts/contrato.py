@@ -20,6 +20,8 @@ import urllib.request
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 casos = json.loads((RAIZ / "tests/contrato/casos.json").read_text(encoding="utf-8"))
 base = sys.argv[1] if len(sys.argv) > 1 else casos["base_url"]
+if urllib.parse.urlsplit(base).hostname not in ("localhost", "127.0.0.1", "::1"):
+    sys.exit("só alvo local: este script envia a senha do operador e grava dados")
 origem = {"X-Ariel-Origem": os.environ["ARIEL_SEGREDO_FRONT"]} if "ARIEL_SEGREDO_FRONT" in os.environ else {}
 biscoitos = {}
 
