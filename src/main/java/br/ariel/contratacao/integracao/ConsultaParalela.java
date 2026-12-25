@@ -1,7 +1,8 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.integracao;
 
-import br.ariel.contratacao.FonteDeOfertas.Pedido;
-import br.ariel.contratacao.FonteDeOfertas.Proposta;
+import br.ariel.contratacao.dominio.PedidoDeOferta;
+import br.ariel.contratacao.dominio.Proposta;
+import br.ariel.contratacao.dominio.ResultadoDaConsulta;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,16 +17,13 @@ import org.springframework.stereotype.Component;
 
 /** Pergunta a todas as fontes ao mesmo tempo. Quem passa do próprio prazo fica de fora e é informado. */
 @Component
-class ConsultaParalela {
-
-    record Resultado(List<Proposta> propostas, List<String> semResposta) {
-    }
+public class ConsultaParalela {
 
     private static final Logger LOG = LoggerFactory.getLogger(ConsultaParalela.class);
 
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
-    Resultado consultar(List<FonteDeOfertas> fontes, Pedido pedido) {
+    public ResultadoDaConsulta consultar(List<IFonteDeOfertas> fontes, PedidoDeOferta pedido) {
         long inicio = System.nanoTime();
         var respostas = fontes.stream().map(f -> executor.submit(() -> f.consultar(pedido))).toList();
         var propostas = new ArrayList<Proposta>();
@@ -48,7 +46,7 @@ class ConsultaParalela {
                 throw new IllegalStateException("cotação interrompida", e);
             }
         }
-        return new Resultado(propostas, semResposta);
+        return new ResultadoDaConsulta(propostas, semResposta);
     }
 
     private static long restante(Duration prazo, long inicio) {

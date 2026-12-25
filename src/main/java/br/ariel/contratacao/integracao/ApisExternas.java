@@ -1,4 +1,4 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.integracao;
 
 import br.ariel.tarifacao.actor.BuscarTransportadoraActor;
 import java.net.URI;
@@ -14,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** Transportadoras que cotam por API, configuradas em {@code ariel.apis-externas.<id da transportadora>}. */
 @Component
 @EnableConfigurationProperties(ApisExternas.Enderecos.class)
-class ApisExternas {
+public class ApisExternas {
 
     @ConfigurationProperties("ariel")
     record Enderecos(Map<Long, URI> apisExternas) {
@@ -35,10 +35,10 @@ class ApisExternas {
         this.json = json;
     }
 
-    List<FonteDeOfertas> fontes() {
+    public List<IFonteDeOfertas> fontes() {
         return enderecos.apisExternas().entrySet().stream()
                 .flatMap(e -> transportadoras.executar(e.getKey()).stream()
-                        .map(t -> (FonteDeOfertas) new ApiTransportadora(t, e.getValue(), http, json)))
+                        .map(t -> (IFonteDeOfertas) new ApiTransportadora(t, e.getValue(), http, json)))
                 .toList();
     }
 }

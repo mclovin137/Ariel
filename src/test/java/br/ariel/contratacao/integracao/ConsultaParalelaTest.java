@@ -1,9 +1,10 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.integracao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import br.ariel.contratacao.FonteDeOfertas.Pedido;
+import br.ariel.contratacao.dominio.PedidoDeOferta;
+import br.ariel.contratacao.dominio.Proposta;
 import br.ariel.tarifacao.dominio.Carga;
 import br.ariel.tarifacao.dominio.Rota;
 import br.ariel.tarifacao.dominio.Transportadora;
@@ -23,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class ConsultaParalelaTest {
 
-    private static final Pedido PEDIDO = new Pedido(new Rota("GO", "SP"), new Carga(10, 0, 0), LocalDate.EPOCH);
+    private static final PedidoDeOferta PEDIDO = new PedidoDeOferta(new Rota("GO", "SP"), new Carga(10, 0, 0), LocalDate.EPOCH);
 
     private HttpServer servidor;
 
@@ -50,12 +51,12 @@ class ConsultaParalelaTest {
                 List.of(api("lenta"), api("rapida"), api("quebrada"), api("invalida")), PEDIDO);
         var duracao = Duration.ofNanos(System.nanoTime() - inicio);
 
-        assertEquals(List.of(5_000L), resultado.propostas().stream().map(FonteDeOfertas.Proposta::totalCentavos).toList());
+        assertEquals(List.of(5_000L), resultado.propostas().stream().map(Proposta::totalCentavos).toList());
         assertEquals(List.of("lenta", "quebrada", "invalida"), resultado.semResposta());
         assertTrue(duracao.compareTo(Duration.ofMillis(900)) < 0, "levou " + duracao);
     }
 
-    private FonteDeOfertas api(String nome) {
+    private IFonteDeOfertas api(String nome) {
         return new ApiTransportadora(new Transportadora(1, "12345678000195", nome),
                 URI.create("http://127.0.0.1:" + servidor.getAddress().getPort() + "/" + nome), HttpClient.newHttpClient(),
                 JsonMapper.builder().build());
