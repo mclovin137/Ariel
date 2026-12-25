@@ -67,5 +67,9 @@ jobs:
           for _ in $(seq 1 60); do curl -fs http://127.0.0.1:8787/ > /dev/null && break; sleep 1; done
           URL_WEBHOOK=http://127.0.0.1:9080 URL_MAILPIT=http://127.0.0.1:8025 OPERADOR_SENHA="$ARIEL_OPERADOR_SENHA" npm run -s e2e \
             || { tail -n 50 "$RUNNER_TEMP/worker.log"; docker logs --tail 80 ariel-ariel-1; exit 1; }
+      - name: Contrato da API
+        run: |
+          set -a; . infra/.env; set +a
+          OPERADOR_SENHA="$ARIEL_OPERADOR_SENHA" python3 -I scripts/contrato.py
       - name: Memória usada
         run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' | tee -a "$GITHUB_STEP_SUMMARY"
