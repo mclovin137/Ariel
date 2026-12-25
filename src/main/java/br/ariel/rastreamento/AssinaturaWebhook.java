@@ -27,7 +27,7 @@ public final class AssinaturaWebhook {
         return MessageDigest.isEqual(calcular(segredo, corpo), recebida);
     }
 
-    static byte[] calcular(byte[] segredo, byte[] corpo) {
+    public static byte[] calcular(byte[] segredo, byte[] corpo) {
         try {
             var mac = Mac.getInstance(ALGORITMO);
             mac.init(new SecretKeySpec(segredo, ALGORITMO));

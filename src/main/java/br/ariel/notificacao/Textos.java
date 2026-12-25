@@ -1,6 +1,6 @@
 package br.ariel.notificacao;
 
-import br.ariel.rastreamento.CodigoOcorrencia;
+import br.ariel.rastreamento.dominio.CodigoOcorrencia;
 
 final class Textos {
 

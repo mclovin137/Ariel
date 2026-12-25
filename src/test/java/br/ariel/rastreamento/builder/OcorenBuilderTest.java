@@ -1,19 +1,20 @@
-package br.ariel.rastreamento;
+package br.ariel.rastreamento.builder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import br.ariel.rastreamento.dominio.Ocorrencia;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class OcorenParserTest {
+class OcorenBuilderTest {
 
     private static final String LINHA = "342" + "12345678000195" + "001" + "00045678" + "05" + "241220261430";
 
     @Test
     void leNotaEOcorrencia() {
-        var resultado = OcorenParser.ler("000CABECALHO\n" + LINHA + "ENTREGUE A MIRANDA  \n");
+        var resultado = OcorenBuilder.ler("000CABECALHO\n" + LINHA + "ENTREGUE A MIRANDA  \n");
         var registro = resultado.registros().getFirst();
         assertEquals("12345678000195", registro.cnpjEmissor());
         assertEquals("001", registro.serieNota());
@@ -24,7 +25,7 @@ class OcorenParserTest {
     @Test
     void mesmoFatoPeloWebhookTemAMesmaChave() {
         var pelaApi = new Ocorrencia(5, LocalDateTime.of(2026, 12, 24, 14, 30, 47), "x");
-        var peloArquivo = OcorenParser.ler(LINHA).registros().getFirst().ocorrencia();
+        var peloArquivo = OcorenBuilder.ler(LINHA).registros().getFirst().ocorrencia();
         assertEquals(pelaApi.codigo(), peloArquivo.codigo());
         assertEquals(pelaApi.em(), peloArquivo.em());
     }
@@ -32,7 +33,7 @@ class OcorenParserTest {
     @Test
     void linhaRuimNaoDerrubaAsOutrasNemSome() {
         String dataImpossivel = LINHA.replace("24122026", "31022026");
-        var resultado = OcorenParser.ler(String.join("\n", "342curta", dataImpossivel, LINHA));
+        var resultado = OcorenBuilder.ler(String.join("\n", "342curta", dataImpossivel, LINHA));
         assertEquals(1, resultado.registros().size());
         assertEquals(2, resultado.erros().size());
         assertEquals("linha 1: registro 342 com menos de 42 posições", resultado.erros().getFirst());
@@ -52,18 +53,18 @@ class OcorenParserTest {
 
     @Test
     void aceitaArquivoComBom() {
-        assertEquals(1, OcorenParser.ler("\uFEFF" + LINHA).registros().size());
+        assertEquals(1, OcorenBuilder.ler("\uFEFF" + LINHA).registros().size());
     }
 
     private static String erro(String arquivo) {
-        var resultado = OcorenParser.ler(arquivo);
+        var resultado = OcorenBuilder.ler(arquivo);
         assertEquals(List.of(), resultado.registros());
         return resultado.erros().getFirst();
     }
 
     @Test
     void limitaOTamanhoDoArquivo() {
-        assertThrows(IllegalArgumentException.class, () -> OcorenParser.ler("000\n".repeat(10_001)));
-        assertEquals(new OcorenParser.Resultado(List.of(), List.of()), OcorenParser.ler(""));
+        assertThrows(IllegalArgumentException.class, () -> OcorenBuilder.ler("000\n".repeat(10_001)));
+        assertEquals(new OcorenBuilder.Resultado(List.of(), List.of()), OcorenBuilder.ler(""));
     }
 }

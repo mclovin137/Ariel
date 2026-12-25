@@ -1,5 +1,6 @@
-package br.ariel.rastreamento;
+package br.ariel.rastreamento.builder;
 
+import br.ariel.rastreamento.dominio.Ocorrencia;
 import java.time.DateTimeException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -9,7 +10,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /** Arquivo OCOREN de largura fixa (layout simplificado do caderno). Só o registro 342 traz ocorrência. */
-public final class OcorenParser {
+public final class OcorenBuilder {
 
     /** O arquivo identifica a nota fiscal, não o CT-e; quem liga nota e embarque é a contratação. */
     public record Registro(String cnpjEmissor, String serieNota, String numeroNota, Ocorrencia ocorrencia) {
@@ -32,7 +33,7 @@ public final class OcorenParser {
     private static final DateTimeFormatter DATA =
             DateTimeFormatter.ofPattern("ddMMuuuuHHmm").withResolverStyle(ResolverStyle.STRICT);
 
-    private OcorenParser() {
+    private OcorenBuilder() {
     }
 
     public static Resultado ler(String arquivo) {

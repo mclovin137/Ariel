@@ -1,6 +1,6 @@
 package br.ariel.notificacao;
 
-import br.ariel.rastreamento.EmbarqueMudouDeEstado;
+import br.ariel.rastreamento.dominio.EmbarqueMudouDeEstado;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;

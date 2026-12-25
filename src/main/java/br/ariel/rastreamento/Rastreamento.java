@@ -6,6 +6,17 @@ import br.ariel.contratacao.actor.RegistrarDesfechoActor;
 import br.ariel.contratacao.dominio.Embarque;
 import br.ariel.contratacao.dominio.EmbarqueCriado;
 import br.ariel.contratacao.dominio.NotaFiscal;
+import br.ariel.rastreamento.dao.OcorrenciaDAO;
+import br.ariel.rastreamento.dao.RecebimentoDAO;
+import br.ariel.rastreamento.dao.SituacaoDAO;
+import br.ariel.rastreamento.dominio.CanalDeEntrada;
+import br.ariel.rastreamento.dominio.CodigoOcorrencia;
+import br.ariel.rastreamento.dominio.EmbarqueMudouDeEstado;
+import br.ariel.rastreamento.dominio.EstadoEmbarque;
+import br.ariel.rastreamento.dominio.Ocorrencia;
+import br.ariel.rastreamento.dominio.RecebimentoEmRevisao;
+import br.ariel.rastreamento.dominio.Resultado;
+import br.ariel.rastreamento.dominio.SituacaoEmbarque;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.List;
 import java.util.Optional;
@@ -20,27 +31,26 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class Rastreamento {
 
-    public enum Canal {
-        WEBHOOK, OCOREN
-    }
-
-    public enum Resultado {
-        ACEITO, REPETIDO, REVISAO
-    }
-
     public record LinhaDoTempo(SituacaoEmbarque situacao, List<?> ocorrencias) {
     }
 
-    private final Registros registros;
+    private static final int LIMITE_FATOS = 500;
+    private static final int LIMITE_REVISAO = 200;
+
+    private final RecebimentoDAO recebimentos;
+    private final SituacaoDAO situacoes;
+    private final OcorrenciaDAO ocorrencias;
     private final AcharEmbarqueActor achar;
     private final LocalizarEmbarqueActor localizar;
     private final RegistrarDesfechoActor desfecho;
     private final ApplicationEventPublisher eventos;
     private final MeterRegistry metricas;
 
-    Rastreamento(Registros registros, AcharEmbarqueActor achar, LocalizarEmbarqueActor localizar,
-                 RegistrarDesfechoActor desfecho, ApplicationEventPublisher eventos, MeterRegistry metricas) {
-        this.registros = registros;
+    Rastreamento(RecebimentoDAO recebimentos, SituacaoDAO situacoes, OcorrenciaDAO ocorrencias,
+                 AcharEmbarqueActor achar, LocalizarEmbarqueActor localizar, RegistrarDesfechoActor desfecho, ApplicationEventPublisher eventos, MeterRegistry metricas) {
+        this.recebimentos = recebimentos;
+        this.situacoes = situacoes;
+        this.ocorrencias = ocorrencias;
         this.achar = achar;
         this.localizar = localizar;
         this.desfecho = desfecho;
@@ -50,14 +60,14 @@ public class Rastreamento {
 
     @ApplicationModuleListener
     void aoContratar(EmbarqueCriado e) {
-        registros.iniciar(e.embarqueId());
+        situacoes.iniciar(e.embarqueId());
     }
 
     /** Grava o que chegou em transação própria: um erro depois disso não apaga o recebimento. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public long receber(Canal canal, long transportadoraId, String conteudo) {
+    public long receber(CanalDeEntrada canal, long transportadoraId, String conteudo) {
         // O PostgreSQL não aceita o caractere nulo em texto.
-        return registros.receber(canal.name(), transportadoraId, conteudo.replace('\0', '\uFFFD'));
+        return recebimentos.criar(canal, transportadoraId, conteudo.replace('\0', '\uFFFD'));
     }
 
     @Transactional
@@ -81,13 +91,13 @@ public class Rastreamento {
         if (embarque == null) {
             return concluir(recebimentoId, Resultado.REVISAO, "embarque não encontrado para esta transportadora");
         }
-        registros.iniciar(embarque.id());
-        var antes = registros.travar(embarque.id());
-        if (!registros.gravar(embarque.id(), embarque.chaveCte(), o, recebimentoId)) {
+        situacoes.iniciar(embarque.id());
+        var antes = situacoes.travar(embarque.id());
+        if (!ocorrencias.gravar(embarque.id(), embarque.chaveCte(), o, recebimentoId)) {
             return concluir(recebimentoId, Resultado.REPETIDO, null);
         }
         var depois = antes.aplicar(o);
-        registros.atualizar(embarque.id(), depois);
+        situacoes.atualizar(embarque.id(), depois);
         var codigo = CodigoOcorrencia.de(o.codigo());
         if (codigo.isEmpty()) {
             return concluir(recebimentoId, Resultado.REVISAO, "código de ocorrência desconhecido: " + o.codigo());
@@ -103,7 +113,7 @@ public class Rastreamento {
     }
 
     private Resultado concluir(long recebimentoId, Resultado resultado, String motivo) {
-        registros.concluir(recebimentoId, resultado, motivo);
+        recebimentos.concluir(recebimentoId, resultado, motivo);
         metricas.counter("ariel.ocorrencias", "resultado", resultado.name()).increment();
         return resultado;
     }
@@ -111,10 +121,10 @@ public class Rastreamento {
     /** Vazio também para embarque de outro cliente. */
     public Optional<LinhaDoTempo> linhaDoTempo(long embarqueId) {
         return achar.executar(embarqueId)
-                .map(e -> new LinhaDoTempo(registros.situacao(e.id()), registros.linhaDoTempo(e.id())));
+                .map(e -> new LinhaDoTempo(situacoes.buscar(e.id()), ocorrencias.listar(e.id(), LIMITE_FATOS)));
     }
 
-    List<Registros.EmRevisao> emRevisao() {
-        return registros.emRevisao();
+    List<RecebimentoEmRevisao> emRevisao() {
+        return recebimentos.emRevisao(LIMITE_REVISAO);
     }
 }
