@@ -37,7 +37,11 @@ public class EntregarAvisoActor {
 
     /** Só o nome da classe: a mensagem do servidor de e-mail pode trazer o endereço do cliente. */
     private static String causa(Exception e) {
-        return (e.getCause() == null ? e : e.getCause()).getClass().getSimpleName();
+        Throwable origem = e;
+        while (origem.getCause() != null) {
+            origem = origem.getCause();
+        }
+        return origem.getClass().getSimpleName();
     }
 
     private void entregar(Envio envio) {
