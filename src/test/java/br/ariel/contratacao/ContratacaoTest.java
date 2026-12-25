@@ -13,7 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
-import br.ariel.tarifacao.Tarifacao;
+import br.ariel.tarifacao.actor.CriarRascunhoActor;
+import br.ariel.tarifacao.actor.PublicarTabelaActor;
 import br.ariel.tarifacao.dominio.Calendario;
 import br.ariel.tarifacao.dominio.Carga;
 import br.ariel.tarifacao.dominio.Condicoes;
@@ -35,7 +36,9 @@ class ContratacaoTest {
     @Autowired
     private Contratacao contratacao;
     @Autowired
-    private Tarifacao tarifacao;
+    private CriarRascunhoActor criarRascunho;
+    @Autowired
+    private PublicarTabelaActor publicar;
     @Autowired
     private Cenario cenario;
     @Autowired
@@ -53,9 +56,9 @@ class ContratacaoTest {
         Cenario.entrarComo(cenario.cliente("Loja"));
         var cotacao = contratacao.cotar(null, rota, new Carga(380, 800, 4_500_000), Contratacao.PESOS_PADRAO);
 
-        long nova = tarifacao.criarRascunho(transportadora, rota, LocalDate.now(Calendario.FUSO).plusDays(1),
+        long nova = criarRascunho.executar(transportadora, rota, LocalDate.now(Calendario.FUSO).plusDays(1),
                 new Condicoes(0, 0, 0, 0, 0, 9), new FaixasPeso(List.of(new FaixaPeso(0, null, 999))));
-        tarifacao.publicar(nova);
+        publicar.executar(nova);
 
         var relida = contratacao.cotacao(cotacao.id()).orElseThrow();
         assertEquals(cotacao, relida);

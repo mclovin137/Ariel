@@ -1,6 +1,6 @@
 package br.ariel.contratacao;
 
-import br.ariel.tarifacao.Tarifacao;
+import br.ariel.tarifacao.actor.BuscarVigentesActor;
 import br.ariel.tarifacao.dominio.CalculadoraFrete;
 import java.time.Duration;
 import java.util.List;
@@ -9,11 +9,11 @@ import org.springframework.stereotype.Component;
 @Component
 class TabelasProprias implements FonteDeOfertas {
 
-    private final Tarifacao tarifacao;
+    private final BuscarVigentesActor vigentes;
     private final CalculadoraFrete calculadora = new CalculadoraFrete();
 
-    TabelasProprias(Tarifacao tarifacao) {
-        this.tarifacao = tarifacao;
+    TabelasProprias(BuscarVigentesActor vigentes) {
+        this.vigentes = vigentes;
     }
 
     @Override
@@ -28,7 +28,7 @@ class TabelasProprias implements FonteDeOfertas {
 
     @Override
     public List<Proposta> consultar(Pedido pedido) {
-        return tarifacao.vigentes(pedido.rota(), pedido.dia()).stream()
+        return vigentes.executar(pedido.rota(), pedido.dia()).stream()
                 .map(v -> Proposta.deTabela(v.transportadora(), calculadora.calcular(pedido.carga(), v.tabela())))
                 .toList();
     }

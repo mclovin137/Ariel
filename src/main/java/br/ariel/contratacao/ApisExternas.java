@@ -1,6 +1,6 @@
 package br.ariel.contratacao;
 
-import br.ariel.tarifacao.Tarifacao;
+import br.ariel.tarifacao.actor.BuscarTransportadoraActor;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -25,19 +25,19 @@ class ApisExternas {
     }
 
     private final Enderecos enderecos;
-    private final Tarifacao tarifacao;
+    private final BuscarTransportadoraActor transportadoras;
     private final JsonMapper json;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(500)).build();
 
-    ApisExternas(Enderecos enderecos, Tarifacao tarifacao, JsonMapper json) {
+    ApisExternas(Enderecos enderecos, BuscarTransportadoraActor transportadoras, JsonMapper json) {
         this.enderecos = enderecos;
-        this.tarifacao = tarifacao;
+        this.transportadoras = transportadoras;
         this.json = json;
     }
 
     List<FonteDeOfertas> fontes() {
         return enderecos.apisExternas().entrySet().stream()
-                .flatMap(e -> tarifacao.transportadora(e.getKey()).stream()
+                .flatMap(e -> transportadoras.executar(e.getKey()).stream()
                         .map(t -> (FonteDeOfertas) new ApiTransportadora(t, e.getValue(), http, json)))
                 .toList();
     }
