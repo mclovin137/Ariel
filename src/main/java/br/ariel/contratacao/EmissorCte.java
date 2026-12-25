@@ -1,7 +1,7 @@
 package br.ariel.contratacao;
 
 import br.ariel.acesso.dominio.Cliente;
-import br.ariel.tarifacao.Transportadora;
+import br.ariel.tarifacao.dominio.Transportadora;
 import java.io.InputStream;
 import java.io.StringReader;
 import java.io.StringWriter;

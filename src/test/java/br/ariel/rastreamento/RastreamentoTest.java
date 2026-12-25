@@ -17,7 +17,7 @@ import br.ariel.TesteIntegrado;
 import br.ariel.contratacao.ChaveCte;
 import br.ariel.contratacao.Embarque;
 import br.ariel.contratacao.NotaFiscal;
-import br.ariel.tarifacao.Rota;
+import br.ariel.tarifacao.dominio.Rota;
 import java.time.YearMonth;
 import java.util.HexFormat;
 import java.util.Map;

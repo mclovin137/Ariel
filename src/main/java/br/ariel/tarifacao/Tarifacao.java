@@ -1,5 +1,7 @@
 package br.ariel.tarifacao;
 
+import br.ariel.tarifacao.dominio.Rota;
+import br.ariel.tarifacao.dominio.Transportadora;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;

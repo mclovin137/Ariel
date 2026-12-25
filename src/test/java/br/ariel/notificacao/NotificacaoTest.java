@@ -16,7 +16,7 @@ import br.ariel.contratacao.Embarque;
 import br.ariel.rastreamento.CodigoOcorrencia;
 import br.ariel.rastreamento.Ocorrencia;
 import br.ariel.rastreamento.Rastreamento;
-import br.ariel.tarifacao.Rota;
+import br.ariel.tarifacao.dominio.Rota;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;

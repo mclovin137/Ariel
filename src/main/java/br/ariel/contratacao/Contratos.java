@@ -1,7 +1,7 @@
 package br.ariel.contratacao;
 
-import br.ariel.tarifacao.Carga;
-import br.ariel.tarifacao.Rota;
+import br.ariel.tarifacao.dominio.Rota;
+import br.ariel.tarifacao.dominio.Carga;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;

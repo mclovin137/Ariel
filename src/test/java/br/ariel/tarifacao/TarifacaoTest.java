@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
+import br.ariel.tarifacao.dominio.Rota;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
