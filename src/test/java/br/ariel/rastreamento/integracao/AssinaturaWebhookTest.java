@@ -1,4 +1,4 @@
-package br.ariel.rastreamento;
+package br.ariel.rastreamento.integracao;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertFalse;

@@ -5,7 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import br.ariel.Cenario;
 import br.ariel.TesteIntegrado;
-import br.ariel.rastreamento.Rastreamento;
+import br.ariel.rastreamento.actor.ReceberActor;
+import br.ariel.rastreamento.actor.RegistrarOcorrenciaActor;
 import br.ariel.rastreamento.dominio.CanalDeEntrada;
 import br.ariel.rastreamento.dominio.CodigoOcorrencia;
 import br.ariel.rastreamento.dominio.Ocorrencia;
@@ -34,7 +35,9 @@ class QuedaDoBrokerTest {
     @Autowired
     private Notificacao notificacao;
     @Autowired
-    private Rastreamento rastreamento;
+    private ReceberActor receber;
+    @Autowired
+    private RegistrarOcorrenciaActor registrar;
     @Autowired
     private Cenario cenario;
     @Autowired
@@ -66,8 +69,8 @@ class QuedaDoBrokerTest {
                 BROKER.desligar();
             }
             var e = cenario.embarque(cliente, rota, cenario.nota(cliente));
-            long recebimento = rastreamento.receber(CanalDeEntrada.WEBHOOK, transportadora, "teste");
-            rastreamento.registrarPorChave(recebimento, transportadora, e.chaveCte(),
+            long recebimento = receber.executar(CanalDeEntrada.WEBHOOK, transportadora, "teste");
+            registrar.porChave(recebimento, transportadora, e.chaveCte(),
                     new Ocorrencia(5, LocalDateTime.of(2026, 12, 24, 14, 30), ""));
             esperados.add(e.chaveCte());
         }

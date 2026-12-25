@@ -17,6 +17,8 @@ import br.ariel.TesteIntegrado;
 import br.ariel.contratacao.dominio.ChaveCte;
 import br.ariel.contratacao.dominio.NotaFiscal;
 import br.ariel.contratacao.dto.EmbarqueDTO;
+import br.ariel.rastreamento.integracao.AssinaturaWebhook;
+import br.ariel.rastreamento.integracao.SegredosWebhook;
 import br.ariel.tarifacao.dominio.Rota;
 import java.time.YearMonth;
 import java.util.HexFormat;
