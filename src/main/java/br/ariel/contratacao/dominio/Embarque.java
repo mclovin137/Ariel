@@ -1,4 +1,4 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.dominio;
 
 import java.time.Instant;
 import java.time.LocalDate;

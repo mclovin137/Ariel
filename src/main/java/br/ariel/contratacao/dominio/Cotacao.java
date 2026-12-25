@@ -1,4 +1,4 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.dominio;
 
 import br.ariel.tarifacao.dominio.Carga;
 import br.ariel.tarifacao.dominio.ItemFrete;

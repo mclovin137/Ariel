@@ -1,5 +1,8 @@
 package br.ariel.contratacao;
 
+import br.ariel.contratacao.dominio.Cotacao;
+import br.ariel.contratacao.dominio.Embarque;
+import br.ariel.contratacao.dominio.NotaFiscal;
 import br.ariel.tarifacao.dominio.Carga;
 import br.ariel.tarifacao.dominio.Rota;
 import java.sql.ResultSet;

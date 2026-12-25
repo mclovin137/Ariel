@@ -1,4 +1,4 @@
-package br.ariel.contratacao;
+package br.ariel.contratacao.dominio;
 
 /** Preço e prazo de uma transportadora. {@code desempenhoBp} nulo significa que ela ainda não tem histórico. */
 public record Oferta(long transportadoraId, long totalCentavos, int prazoDiasUteis, Integer desempenhoBp) {

@@ -1,6 +1,6 @@
 package br.ariel.rastreamento;
 
-import br.ariel.contratacao.NotaFiscal;
+import br.ariel.contratacao.dominio.NotaFiscal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
