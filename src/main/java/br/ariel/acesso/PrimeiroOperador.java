@@ -1,5 +1,6 @@
 package br.ariel.acesso;
 
+import br.ariel.acesso.dominio.Papel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;

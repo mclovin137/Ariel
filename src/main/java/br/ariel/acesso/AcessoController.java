@@ -1,5 +1,7 @@
 package br.ariel.acesso;
 
+import br.ariel.acesso.dominio.Papel;
+import br.ariel.acesso.integracao.Identidade;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
