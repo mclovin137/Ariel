@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
+import br.ariel.tarifacao.dominio.Calendario;
+import br.ariel.tarifacao.dominio.Condicoes;
 import br.ariel.tarifacao.dominio.Rota;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
@@ -22,8 +24,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @TesteIntegrado
 class TarifacaoTest {
 
-    private static final LocalDate HOJE = LocalDate.now(Tarifacao.FUSO);
-    private static final Tarifacao.Condicoes CONDICOES = new Tarifacao.Condicoes(9_000, 30, 15, 450, 0, 3);
+    private static final LocalDate HOJE = LocalDate.now(Calendario.FUSO);
+    private static final Condicoes CONDICOES = new Condicoes(9_000, 30, 15, 450, 0, 3);
 
     @Autowired
     private Tarifacao tarifacao;

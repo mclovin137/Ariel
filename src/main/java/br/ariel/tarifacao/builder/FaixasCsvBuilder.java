@@ -1,4 +1,4 @@
-package br.ariel.tarifacao;
+package br.ariel.tarifacao.builder;
 
 import br.ariel.tarifacao.dominio.FaixaPeso;
 import br.ariel.tarifacao.dominio.FaixasPeso;
@@ -7,12 +7,12 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /** Faixas em CSV: {@code de_kg;ate_kg;valor_kg_centavos}. {@code ate_kg} vazio é a faixa sem limite. */
-public final class FaixasCsv {
+public final class FaixasCsvBuilder {
 
-    static final String CABECALHO = "de_kg;ate_kg;valor_kg_centavos";
+    public static final String CABECALHO = "de_kg;ate_kg;valor_kg_centavos";
     private static final int MAX_LINHAS = 1_000;
 
-    private FaixasCsv() {
+    private FaixasCsvBuilder() {
     }
 
     public static FaixasPeso importar(String csv) {

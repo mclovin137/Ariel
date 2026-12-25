@@ -8,7 +8,9 @@ import br.ariel.contratacao.Contratacao;
 import br.ariel.contratacao.Embarque;
 import br.ariel.contratacao.NotaFiscal;
 import br.ariel.tarifacao.Tarifacao;
+import br.ariel.tarifacao.dominio.Calendario;
 import br.ariel.tarifacao.dominio.Carga;
+import br.ariel.tarifacao.dominio.Condicoes;
 import br.ariel.tarifacao.dominio.FaixaPeso;
 import br.ariel.tarifacao.dominio.FaixasPeso;
 import br.ariel.tarifacao.dominio.Rota;
@@ -50,8 +52,8 @@ public class Cenario {
     /** Transportadora com uma faixa única e tabela publicada desde ontem. */
     public long transportadora(String nome, Rota rota, long centavosPorKg, int prazo) {
         long id = tarifacao.criarTransportadora(cnpj(), nome);
-        tarifacao.publicar(tarifacao.criarRascunho(id, rota, LocalDate.now(Tarifacao.FUSO).minusDays(1),
-                new Tarifacao.Condicoes(1_000, 30, 15, 450, 0, prazo),
+        tarifacao.publicar(tarifacao.criarRascunho(id, rota, LocalDate.now(Calendario.FUSO).minusDays(1),
+                new Condicoes(1_000, 30, 15, 450, 0, prazo),
                 new FaixasPeso(List.of(new FaixaPeso(0, null, centavosPorKg)))));
         return id;
     }
