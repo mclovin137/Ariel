@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
-import br.ariel.contratacao.dominio.Embarque;
+import br.ariel.contratacao.dto.EmbarqueDTO;
 import br.ariel.rastreamento.CodigoOcorrencia;
 import br.ariel.rastreamento.Ocorrencia;
 import br.ariel.rastreamento.Rastreamento;
@@ -136,18 +136,18 @@ class NotificacaoTest {
                 .contentType(MediaType.APPLICATION_JSON).content(corpo));
     }
 
-    private Embarque embarque(long cliente) {
+    private EmbarqueDTO embarque(long cliente) {
         cenario.transportadora("Aviso", ROTA, 50, 5);
         return cenario.embarque(cliente, ROTA, cenario.nota(cliente));
     }
 
-    private void ocorrer(Embarque e, int codigo) {
+    private void ocorrer(EmbarqueDTO e, int codigo) {
         long recebimento = rastreamento.receber(Rastreamento.Canal.WEBHOOK, e.transportadoraId(), "teste");
         rastreamento.registrarPorChave(recebimento, e.transportadoraId(), e.chaveCte(),
                 new Ocorrencia(codigo, EM.plusHours(codigo), ""));
     }
 
-    private long contar(Embarque e, String estado) {
+    private long contar(EmbarqueDTO e, String estado) {
         return jdbc.sql("select count(*) from notificacao.envio where embarque_id = :e and (cast(:s as text) is null or estado = :s)")
                 .param("e", e.id()).param("s", estado).query(Long.class).single();
     }

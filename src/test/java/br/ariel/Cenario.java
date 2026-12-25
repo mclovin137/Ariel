@@ -4,14 +4,17 @@ import br.ariel.acesso.actor.BuscarClienteActor;
 import br.ariel.acesso.actor.CriarClienteActor;
 import br.ariel.acesso.dominio.Papel;
 import br.ariel.acesso.integracao.Usuario;
-import br.ariel.contratacao.Contratacao;
-import br.ariel.contratacao.dominio.Embarque;
+import br.ariel.contratacao.actor.ContratarActor;
+import br.ariel.contratacao.actor.CotarActor;
 import br.ariel.contratacao.dominio.NotaFiscal;
+import br.ariel.contratacao.dto.CotacaoDTO;
+import br.ariel.contratacao.dto.EmbarqueDTO;
+import br.ariel.contratacao.dto.NovaContratacaoDTO;
+import br.ariel.contratacao.dto.NovaCotacaoDTO;
 import br.ariel.tarifacao.actor.CriarRascunhoActor;
 import br.ariel.tarifacao.actor.CriarTransportadoraActor;
 import br.ariel.tarifacao.actor.PublicarTabelaActor;
 import br.ariel.tarifacao.dominio.Calendario;
-import br.ariel.tarifacao.dominio.Carga;
 import br.ariel.tarifacao.dominio.Condicoes;
 import br.ariel.tarifacao.dominio.FaixaPeso;
 import br.ariel.tarifacao.dominio.FaixasPeso;
@@ -34,17 +37,18 @@ public class Cenario {
     private final PublicarTabelaActor publicar;
     private final CriarClienteActor criarCliente;
     private final BuscarClienteActor clientes;
-    private final Contratacao contratacao;
+    private final CotarActor cotar;
+    private final ContratarActor contratar;
 
     Cenario(CriarTransportadoraActor criarTransportadora, CriarRascunhoActor criarRascunho, PublicarTabelaActor publicar,
-            CriarClienteActor criarCliente, BuscarClienteActor clientes,
-            Contratacao contratacao) {
+            CriarClienteActor criarCliente, BuscarClienteActor clientes, CotarActor cotar, ContratarActor contratar) {
         this.criarTransportadora = criarTransportadora;
         this.criarRascunho = criarRascunho;
         this.publicar = publicar;
         this.criarCliente = criarCliente;
         this.clientes = clientes;
-        this.contratacao = contratacao;
+        this.cotar = cotar;
+        this.contratar = contratar;
     }
 
     /** CNPJ alfanumérico, como os emitidos desde julho de 2026. */
@@ -70,14 +74,24 @@ public class Cenario {
         return new NotaFiscal(clientes.executar(clienteId).orElseThrow().cnpj(), 1, SEQUENCIA.incrementAndGet());
     }
 
-    public Embarque embarque(long clienteId, Rota rota, NotaFiscal nota) {
+    public EmbarqueDTO embarque(long clienteId, Rota rota, NotaFiscal nota) {
         entrarComo(clienteId);
         try {
-            var cotacao = contratacao.cotar(null, rota, new Carga(100, 0, 100_000), Contratacao.PESOS_PADRAO);
-            return contratacao.contratar(cotacao, cotacao.opcoes().getFirst().transportadoraId(), null, List.of(nota));
+            var cotacao = cotar(rota, 100, 100_000);
+            return contratar(cotacao, cotacao.opcoes().getFirst().transportadoraId(), List.of(nota));
         } finally {
             SecurityContextHolder.clearContext();
         }
+    }
+
+    /** Cotação do cliente que estiver na sessão. */
+    public CotacaoDTO cotar(Rota rota, long pesoKg, long valorNotaCentavos) {
+        return cotar.executar(new NovaCotacaoDTO(null, rota.ufOrigem(), rota.ufDestino(), pesoKg, 0, valorNotaCentavos, null));
+    }
+
+    public EmbarqueDTO contratar(CotacaoDTO cotacao, long transportadoraId, List<NotaFiscal> notas) {
+        return contratar.executar(new NovaContratacaoDTO(cotacao.id(), transportadoraId, null, notas.stream()
+                .map(n -> new NovaContratacaoDTO.NotaDTO(n.cnpjEmissor(), n.serie(), n.numero())).toList())).orElseThrow();
     }
 
     public static void entrarComo(long clienteId) {

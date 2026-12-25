@@ -15,8 +15,8 @@ import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
 import br.ariel.contratacao.dominio.ChaveCte;
-import br.ariel.contratacao.dominio.Embarque;
 import br.ariel.contratacao.dominio.NotaFiscal;
+import br.ariel.contratacao.dto.EmbarqueDTO;
 import br.ariel.tarifacao.dominio.Rota;
 import java.time.YearMonth;
 import java.util.HexFormat;
@@ -48,7 +48,7 @@ class RastreamentoTest {
     private JdbcClient jdbc;
 
     private NotaFiscal nota;
-    private Embarque embarque;
+    private EmbarqueDTO embarque;
     private long cliente;
 
     static SegredosWebhook segredos() {

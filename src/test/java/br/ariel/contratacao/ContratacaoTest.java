@@ -13,14 +13,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
+import br.ariel.contratacao.actor.ConferirCotacaoActor;
+import br.ariel.contratacao.actor.ConsultarCotacaoActor;
+import br.ariel.contratacao.actor.CotarActor;
+import br.ariel.contratacao.actor.ListarEmbarquesActor;
 import br.ariel.contratacao.actor.RegistrarDesfechoActor;
-import br.ariel.contratacao.dominio.Cotacao;
 import br.ariel.contratacao.dominio.DiasUteis;
 import br.ariel.contratacao.dominio.NotaFiscal;
+import br.ariel.contratacao.dto.CotacaoDTO;
+import br.ariel.contratacao.dto.NovaCotacaoDTO;
+import br.ariel.contratacao.dto.PesosDTO;
 import br.ariel.tarifacao.actor.CriarRascunhoActor;
 import br.ariel.tarifacao.actor.PublicarTabelaActor;
 import br.ariel.tarifacao.dominio.Calendario;
-import br.ariel.tarifacao.dominio.Carga;
 import br.ariel.tarifacao.dominio.Condicoes;
 import br.ariel.tarifacao.dominio.FaixaPeso;
 import br.ariel.tarifacao.dominio.FaixasPeso;
@@ -31,6 +36,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -38,13 +44,21 @@ import org.springframework.test.web.servlet.MockMvc;
 class ContratacaoTest {
 
     @Autowired
-    private Contratacao contratacao;
+    private CotarActor cotar;
+    @Autowired
+    private ConsultarCotacaoActor consultar;
+    @Autowired
+    private ConferirCotacaoActor conferir;
+    @Autowired
+    private ListarEmbarquesActor listar;
+    @Autowired
+    private RegistrarDesfechoActor desfecho;
     @Autowired
     private CriarRascunhoActor criarRascunho;
     @Autowired
     private PublicarTabelaActor publicar;
     @Autowired
-    private RegistrarDesfechoActor desfecho;
+    private JdbcClient jdbc;
     @Autowired
     private Cenario cenario;
     @Autowired
@@ -60,16 +74,16 @@ class ContratacaoTest {
         var rota = new Rota("BA", "SE");
         long transportadora = cenario.transportadora("Reproduz", rota, 80, 3);
         Cenario.entrarComo(cenario.cliente("Loja"));
-        var cotacao = contratacao.cotar(null, rota, new Carga(380, 800, 4_500_000), Contratacao.PESOS_PADRAO);
+        var cotacao = cotar.executar(new NovaCotacaoDTO(null, "BA", "SE", 380, 800, 4_500_000, null));
 
         long nova = criarRascunho.executar(transportadora, rota, LocalDate.now(Calendario.FUSO).plusDays(1),
                 new Condicoes(0, 0, 0, 0, 0, 9), new FaixasPeso(List.of(new FaixaPeso(0, null, 999))));
         publicar.executar(nova);
 
-        var relida = contratacao.cotacao(cotacao.id()).orElseThrow();
+        var relida = consultar.executar(cotacao.id()).orElseThrow();
         assertEquals(cotacao, relida);
-        var conferencia = contratacao.conferir(relida).getFirst();
-        assertTrue(conferencia.confere());
+        var conferencia = conferir.executar(cotacao.id()).orElseThrow().getFirst();
+        assertEquals(cotacao.opcoes().getFirst().totalCentavos(), conferencia.gravadoCentavos());
         assertEquals(380 * 80 + 13_500 + 6_750 + 1_800, conferencia.recalculadoCentavos());
     }
 
@@ -80,7 +94,7 @@ class ContratacaoTest {
         long cara = cenario.transportadora("Cara", rota, 500, 5);
         long cliente = cenario.cliente("Loja");
         Cenario.entrarComo(cliente);
-        var cotacao = contratacao.cotar(null, rota, new Carga(100, 0, 100_000), Contratacao.PESOS_PADRAO);
+        var cotacao = cenario.cotar(rota, 100, 100_000);
         SecurityContextHolder.clearContext();
         assertEquals(barata, cotacao.opcoes().getFirst().transportadoraId());
 
@@ -92,7 +106,7 @@ class ContratacaoTest {
 
         http.perform(get("/api/embarques").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.length()").value(1));
         Cenario.entrarComo(cliente);
-        long id = contratacao.embarques().getFirst().id();
+        long id = listar.executar().getFirst().id();
         SecurityContextHolder.clearContext();
         http.perform(get("/api/embarques/{id}/cte.xml", id).with(Sessoes.cliente(cliente)))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML));
@@ -150,6 +164,21 @@ class ContratacaoTest {
     }
 
     @Test
+    void pesoInformadoMudaARecomendada() {
+        var rota = new Rota("TO", "MA");
+        long barata = cenario.transportadora("Barata", rota, 50, 9);
+        long rapida = cenario.transportadora("Rapida", rota, 500, 1);
+        Cenario.entrarComo(cenario.cliente("Loja"));
+        assertEquals(barata, recomendada(new PesosDTO(1, 0, 0)));
+        assertEquals(rapida, recomendada(new PesosDTO(0, 1, 0)));
+        assertThrows(IllegalArgumentException.class, () -> recomendada(new PesosDTO(0, 0, 1)));
+    }
+
+    private long recomendada(PesosDTO pesos) {
+        return cotar.executar(new NovaCotacaoDTO(null, "TO", "MA", 100, 0, 0, pesos)).opcoes().getFirst().transportadoraId();
+    }
+
+    @Test
     void recusaNotaRepetidaTransportadoraDeForaESemNota() {
         var rota = new Rota("PA", "AP");
         cenario.transportadora("Norte", rota, 50, 5);
@@ -158,10 +187,10 @@ class ContratacaoTest {
         cenario.embarque(cliente, rota, nota);
         assertThrows(IllegalStateException.class, () -> cenario.embarque(cliente, rota, nota));
         Cenario.entrarComo(cliente);
-        var cotacao = contratacao.cotar(null, rota, new Carga(1, 0, 0), Contratacao.PESOS_PADRAO);
-        assertThrows(IllegalArgumentException.class, () -> contratacao.contratar(cotacao, -1, null, List.of(nota)));
+        var cotacao = cenario.cotar(rota, 1, 0);
+        assertThrows(IllegalArgumentException.class, () -> cenario.contratar(cotacao, -1, List.of(nota)));
         long certa = cotacao.opcoes().getFirst().transportadoraId();
-        assertThrows(IllegalArgumentException.class, () -> contratacao.contratar(cotacao, certa, null, List.of()));
+        assertThrows(IllegalArgumentException.class, () -> cenario.contratar(cotacao, certa, List.of()));
         assertThrows(IllegalArgumentException.class, () -> new NotaFiscal("123", 1, 1));
         assertThrows(IllegalArgumentException.class, () -> new NotaFiscal("12345678000195", 1, 0));
     }
@@ -183,12 +212,11 @@ class ContratacaoTest {
         cenario.transportadora("Vence", rota, 50, 5);
         long cliente = cenario.cliente("Loja");
         Cenario.entrarComo(cliente);
-        var c = contratacao.cotar(null, rota, new Carga(1, 0, 0), Contratacao.PESOS_PADRAO);
-        var velha = new Cotacao(c.id(), c.clienteId(), c.rota(), c.carga(), c.opcoes(), c.semResposta(), c.versaoRegra(),
-                c.criadaEm().minus(java.time.Duration.ofDays(8)));
+        var c = cenario.cotar(rota, 1, 0);
+        jdbc.sql("update contratacao.cotacao set criada_em = now() - interval '8 days' where id = ?").param(c.id()).update();
         var notas = List.of(cenario.nota(cliente));
         long certa = c.opcoes().getFirst().transportadoraId();
-        assertThrows(IllegalStateException.class, () -> contratacao.contratar(velha, certa, null, notas));
+        assertThrows(IllegalStateException.class, () -> cenario.contratar(c, certa, notas));
     }
 
     @Test
@@ -198,12 +226,12 @@ class ContratacaoTest {
         long cliente = cenario.cliente("Loja");
         for (int i = 0; i < 5; i++) {
             Cenario.entrarComo(cliente);
-            assertEquals(null, contratacao.cotar(null, rota, new Carga(1, 0, 0), Contratacao.PESOS_PADRAO).opcoes()
+            assertEquals(null, cenario.cotar(rota, 1, 0).opcoes()
                     .getFirst().desempenhoBp());
             desfecho.executar(cenario.embarque(cliente, rota, cenario.nota(cliente)).id(), i > 0);
         }
         Cenario.entrarComo(cliente);
-        assertEquals(8_000, contratacao.cotar(null, rota, new Carga(1, 0, 0), Contratacao.PESOS_PADRAO).opcoes()
+        assertEquals(8_000, cenario.cotar(rota, 1, 0).opcoes()
                 .getFirst().desempenhoBp());
     }
 
@@ -212,7 +240,7 @@ class ContratacaoTest {
         assertEquals(LocalDate.of(2026, 12, 29), DiasUteis.somar(LocalDate.of(2026, 12, 24), 3));
     }
 
-    private org.springframework.test.web.servlet.ResultActions contratar(long cliente, Cotacao cotacao,
+    private org.springframework.test.web.servlet.ResultActions contratar(long cliente, CotacaoDTO cotacao,
             long transportadora, String motivo) throws Exception {
         var nota = cenario.nota(cliente);
         return http.perform(post("/api/embarques").with(Sessoes.cliente(cliente)).with(csrf())
