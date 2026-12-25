@@ -1,4 +1,4 @@
-package br.ariel.notificacao;
+package br.ariel.notificacao.integracao;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -39,6 +39,6 @@ class FilaRabbitTest {
             broker.accept(chamada.getArgument(3));
             return null;
         }).when(rabbit).convertAndSend(anyString(), anyString(), any(Object.class), any(CorrelationData.class));
-        return new FilaRabbit(rabbit, null);
+        return new FilaRabbit(rabbit);
     }
 }

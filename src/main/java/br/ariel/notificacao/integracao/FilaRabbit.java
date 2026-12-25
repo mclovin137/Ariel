@@ -1,13 +1,12 @@
-package br.ariel.notificacao;
+package br.ariel.notificacao.integracao;
 
-import br.ariel.notificacao.actor.EntregarAvisoActor;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
-import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -17,18 +16,16 @@ import org.springframework.context.annotation.Configuration;
 /** RabbitMQ com confirmação de publicação. As tentativas ficam na tabela de envios; o que o consumidor rejeita vai para a DLQ. */
 @Configuration
 @ConditionalOnProperty(name = "ariel.fila", havingValue = "rabbit")
-class FilaRabbit implements Fila {
+public class FilaRabbit implements IFila {
 
-    static final String FILA = "ariel.notificacoes";
+    public static final String FILA = "ariel.notificacoes";
     static final String MORTAS = "ariel.notificacoes.mortas";
     private static final int ESPERA_CONFIRMACAO_S = 5;
 
     private final RabbitTemplate rabbit;
-    private final EntregarAvisoActor entregador;
 
-    FilaRabbit(RabbitTemplate rabbit, EntregarAvisoActor entregador) {
+    FilaRabbit(RabbitTemplate rabbit) {
         this.rabbit = rabbit;
-        this.entregador = entregador;
     }
 
     @Bean
@@ -44,21 +41,16 @@ class FilaRabbit implements Fila {
     @Override
     public void publicar(UUID envioId) {
         var confirmacao = new CorrelationData(envioId.toString());
-        rabbit.convertAndSend("", FILA, envioId.toString(), confirmacao);
         try {
+            rabbit.convertAndSend("", FILA, envioId.toString(), confirmacao);
             if (!confirmacao.getFuture().get(ESPERA_CONFIRMACAO_S, TimeUnit.SECONDS).ack()) {
                 throw new IllegalStateException("o broker recusou o aviso");
             }
-        } catch (ExecutionException | TimeoutException e) {
+        } catch (AmqpException | ExecutionException | TimeoutException e) {
             throw new IllegalStateException("o broker não confirmou o aviso", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("publicação interrompida", e);
         }
-    }
-
-    @RabbitListener(queues = FILA, concurrency = "16")
-    void consumir(String envioId) {
-        entregador.executar(UUID.fromString(envioId));
     }
 }
