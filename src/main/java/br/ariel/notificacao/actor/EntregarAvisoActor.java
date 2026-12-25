@@ -35,13 +35,18 @@ public class EntregarAvisoActor {
         envios.buscar(id).filter(e -> !e.concluido()).ifPresent(this::entregar);
     }
 
+    /** Só o nome da classe: a mensagem do servidor de e-mail pode trazer o endereço do cliente. */
+    private static String causa(Exception e) {
+        return (e.getCause() == null ? e : e.getCause()).getClass().getSimpleName();
+    }
+
     private void entregar(Envio envio) {
         try {
             destinos.exigirValido(envio.canal(), envio.destino());
             carteiros.get(envio.canal()).entregar(envio);
             envios.marcarEnviado(envio.id());
         } catch (IOException | IllegalArgumentException e) {
-            LOG.warn("aviso {} falhou na tentativa {}: {}", envio.id(), envio.tentativas() + 1, e.getClass().getSimpleName());
+            LOG.warn("aviso {} falhou na tentativa {}: {}", envio.id(), envio.tentativas() + 1, causa(e));
             envios.registrarFalha(envio.id());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();   // continua na fila e sai de novo depois

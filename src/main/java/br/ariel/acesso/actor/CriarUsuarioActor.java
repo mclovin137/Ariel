@@ -21,6 +21,7 @@ public class CriarUsuarioActor {
 
     public long executar(String email, String senha, Papel papel, Long clienteId) {
         service.conferirSenha(senha);
+        service.conferirVinculo(papel, clienteId);
         return contas.criar(service.normalizar(email), senhas.encode(senha), papel, clienteId);
     }
 }

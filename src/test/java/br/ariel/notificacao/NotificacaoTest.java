@@ -139,6 +139,7 @@ class NotificacaoTest {
                 .with(Sessoes.cliente(cenario.cliente("Curioso")))).andExpect(jsonPath("$.length()").value(0));
         configurar(cliente, "[{\"fato\": \"ATRASO\", \"canal\": \"EMAIL\", \"destino\": \"a@b.test,c@d.test\"}]")
                 .andExpect(status().isBadRequest());
+        configurar(cliente, "[null]").andExpect(status().isBadRequest());
         configurar(cliente, "[{\"fato\": \"ATRASO\", \"canal\": \"WEBHOOK\", \"destino\": \"sem endereço\"}]")
                 .andExpect(status().isBadRequest());
         http.perform(get("/api/avisos").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.length()").value(0));

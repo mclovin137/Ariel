@@ -131,6 +131,17 @@ class RastreamentoTest {
     }
 
     @Test
+    void linhaDoTempoLongaMantemOFatoMaisRecente() throws Exception {
+        webhook(5, "2026-12-24T14:30:00").andExpect(status().isAccepted());
+        jdbc.sql("""
+                insert into rastreamento.ocorrencia (embarque_id, chave_cte, codigo, em, descricao, recebimento_id, fora_de_ordem)
+                select embarque_id, chave_cte, 1, em - n * interval '1 minute', '', recebimento_id, true
+                  from rastreamento.ocorrencia, generate_series(1, 600) n where embarque_id = ?""").param(embarque.id()).update();
+        linhaDoTempo(cliente).andExpect(jsonPath("$.ocorrencias.length()").value(500))
+                .andExpect(jsonPath("$.ocorrencias[499].fato").value("ENTREGUE"));
+    }
+
+    @Test
     void outroClienteNaoVeALinhaDoTempo() throws Exception {
         linhaDoTempo(cenario.cliente("Curioso")).andExpect(status().isNotFound());
         http.perform(multipart("/api/transportadoras/{t}/ocoren", 1).file(new MockMultipartFile("arquivo", new byte[0]))

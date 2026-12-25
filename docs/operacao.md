@@ -41,3 +41,7 @@ Códigos: 0 coletado, 1 em trânsito, 2 atraso, 3 avaria, 4 saiu para entrega, 5
 ## Mapa real
 
 As rotas usam a malha didática até existir um extrato do OpenStreetMap. `scripts/baixar-osm.sh` baixa o arquivo e `ARIEL_MAPA_ARQUIVO` aponta para ele. A primeira subida prepara o grafo e consome bem mais memória; meça na VM antes de ligar.
+
+## Voltar para antes da V8
+
+A migração V8 troca os nomes gravados nos eventos entre módulos e roda uma vez só. Pare a versão antiga antes de subir a nova. Se precisar voltar, espere `ariel.eventos.parados` chegar a zero: a versão antiga não entrega evento com nome novo, nem a nova entrega o que a antiga deixar pendente. Nada se perde do banco; ao subir de novo, rode à mão os dois `update` da V8.

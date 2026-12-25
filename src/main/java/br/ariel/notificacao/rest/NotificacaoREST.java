@@ -6,6 +6,7 @@ import br.ariel.notificacao.actor.ListarPreferenciasActor;
 import br.ariel.notificacao.dto.AvisoDTO;
 import br.ariel.notificacao.dto.PreferenciaDTO;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,7 +39,7 @@ class NotificacaoREST {
 
     @PutMapping("/preferencias")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void configurar(@RequestParam(required = false) Long clienteId, @RequestBody List<@Valid PreferenciaDTO> novas) {
+    void configurar(@RequestParam(required = false) Long clienteId, @RequestBody List<@NotNull @Valid PreferenciaDTO> novas) {
         configurar.executar(clienteId, novas);
     }
 
