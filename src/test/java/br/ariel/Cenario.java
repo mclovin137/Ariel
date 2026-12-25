@@ -7,7 +7,9 @@ import br.ariel.acesso.integracao.Usuario;
 import br.ariel.contratacao.Contratacao;
 import br.ariel.contratacao.Embarque;
 import br.ariel.contratacao.NotaFiscal;
-import br.ariel.tarifacao.Tarifacao;
+import br.ariel.tarifacao.actor.CriarRascunhoActor;
+import br.ariel.tarifacao.actor.CriarTransportadoraActor;
+import br.ariel.tarifacao.actor.PublicarTabelaActor;
 import br.ariel.tarifacao.dominio.Calendario;
 import br.ariel.tarifacao.dominio.Carga;
 import br.ariel.tarifacao.dominio.Condicoes;
@@ -27,14 +29,19 @@ public class Cenario {
 
     private static final AtomicLong SEQUENCIA = new AtomicLong();
 
-    private final Tarifacao tarifacao;
+    private final CriarTransportadoraActor criarTransportadora;
+    private final CriarRascunhoActor criarRascunho;
+    private final PublicarTabelaActor publicar;
     private final CriarClienteActor criarCliente;
     private final BuscarClienteActor clientes;
     private final Contratacao contratacao;
 
-    Cenario(Tarifacao tarifacao, CriarClienteActor criarCliente, BuscarClienteActor clientes,
+    Cenario(CriarTransportadoraActor criarTransportadora, CriarRascunhoActor criarRascunho, PublicarTabelaActor publicar,
+            CriarClienteActor criarCliente, BuscarClienteActor clientes,
             Contratacao contratacao) {
-        this.tarifacao = tarifacao;
+        this.criarTransportadora = criarTransportadora;
+        this.criarRascunho = criarRascunho;
+        this.publicar = publicar;
         this.criarCliente = criarCliente;
         this.clientes = clientes;
         this.contratacao = contratacao;
@@ -51,8 +58,8 @@ public class Cenario {
 
     /** Transportadora com uma faixa única e tabela publicada desde ontem. */
     public long transportadora(String nome, Rota rota, long centavosPorKg, int prazo) {
-        long id = tarifacao.criarTransportadora(cnpj(), nome);
-        tarifacao.publicar(tarifacao.criarRascunho(id, rota, LocalDate.now(Calendario.FUSO).minusDays(1),
+        long id = criarTransportadora.executar(cnpj(), nome);
+        publicar.executar(criarRascunho.executar(id, rota, LocalDate.now(Calendario.FUSO).minusDays(1),
                 new Condicoes(1_000, 30, 15, 450, 0, prazo),
                 new FaixasPeso(List.of(new FaixaPeso(0, null, centavosPorKg)))));
         return id;

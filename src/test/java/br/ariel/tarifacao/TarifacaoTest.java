@@ -12,6 +12,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
+import br.ariel.tarifacao.actor.BuscarTabelaActor;
+import br.ariel.tarifacao.actor.BuscarTransportadoraActor;
+import br.ariel.tarifacao.actor.BuscarVigentesActor;
+import br.ariel.tarifacao.actor.CriarRascunhoActor;
+import br.ariel.tarifacao.actor.CriarTransportadoraActor;
+import br.ariel.tarifacao.actor.ListarTabelasActor;
+import br.ariel.tarifacao.actor.ListarTransportadorasActor;
+import br.ariel.tarifacao.actor.PublicarTabelaActor;
 import br.ariel.tarifacao.dominio.Calendario;
 import br.ariel.tarifacao.dominio.Condicoes;
 import br.ariel.tarifacao.dominio.Rota;
@@ -28,37 +36,51 @@ class TarifacaoTest {
     private static final Condicoes CONDICOES = new Condicoes(9_000, 30, 15, 450, 0, 3);
 
     @Autowired
-    private Tarifacao tarifacao;
+    private CriarTransportadoraActor criarTransportadora;
+    @Autowired
+    private BuscarTransportadoraActor buscarTransportadora;
+    @Autowired
+    private ListarTransportadorasActor listarTransportadoras;
+    @Autowired
+    private CriarRascunhoActor criarRascunho;
+    @Autowired
+    private PublicarTabelaActor publicar;
+    @Autowired
+    private ListarTabelasActor listarTabelas;
+    @Autowired
+    private BuscarTabelaActor buscarTabela;
+    @Autowired
+    private BuscarVigentesActor buscarVigentes;
     @Autowired
     private MockMvc http;
 
     @Test
     void trocaDeVersaoEncerraAAnteriorSemMexerNoPassado() {
-        long transportadora = tarifacao.criarTransportadora("11111111000101", "Troca");
+        long transportadora = criarTransportadora.executar("11111111000101", "Troca");
         var rota = new Rota("GO", "SP");
         long v1 = publicada(transportadora, rota, HOJE.minusDays(30));
-        long v2 = tarifacao.criarRascunho(transportadora, rota, HOJE.plusDays(5), CONDICOES, TabelasDeTeste.faixas());
+        long v2 = criarRascunho.executar(transportadora, rota, HOJE.plusDays(5), CONDICOES, TabelasDeTeste.faixas());
         assertEquals(v1, vigente(rota, HOJE.plusDays(9)));
 
-        tarifacao.publicar(v2);
+        publicar.executar(v2);
 
         assertEquals(v1, vigente(rota, HOJE.plusDays(4)));
         assertEquals(v2, vigente(rota, HOJE.plusDays(5)));
-        assertEquals(TabelasDeTeste.faixas(), tarifacao.tabela(v2).orElseThrow().faixas());
-        assertThrows(IllegalStateException.class, () -> tarifacao.publicar(v2));
+        assertEquals(TabelasDeTeste.faixas(), buscarTabela.executar(v2).orElseThrow().faixas());
+        assertThrows(IllegalStateException.class, () -> publicar.executar(v2));
     }
 
     @Test
     void naoTrocaPrecoDeHojeNemPublicaAntesDeVersaoFutura() {
-        long transportadora = tarifacao.criarTransportadora("11111111000102", "Hoje");
+        long transportadora = criarTransportadora.executar("11111111000102", "Hoje");
         var rota = new Rota("MG", "SP");
         publicada(transportadora, rota, HOJE.minusDays(30));
-        long hoje = tarifacao.criarRascunho(transportadora, rota, HOJE, CONDICOES, TabelasDeTeste.faixas());
-        assertTrue(assertThrows(IllegalStateException.class, () -> tarifacao.publicar(hoje)).getMessage()
+        long hoje = criarRascunho.executar(transportadora, rota, HOJE, CONDICOES, TabelasDeTeste.faixas());
+        assertTrue(assertThrows(IllegalStateException.class, () -> publicar.executar(hoje)).getMessage()
                 .contains("a partir de amanhã"));
         publicada(transportadora, rota, HOJE.plusDays(20));
-        long antes = tarifacao.criarRascunho(transportadora, rota, HOJE.plusDays(10), CONDICOES, TabelasDeTeste.faixas());
-        assertTrue(assertThrows(IllegalStateException.class, () -> tarifacao.publicar(antes)).getMessage()
+        long antes = criarRascunho.executar(transportadora, rota, HOJE.plusDays(10), CONDICOES, TabelasDeTeste.faixas());
+        assertTrue(assertThrows(IllegalStateException.class, () -> publicar.executar(antes)).getMessage()
                 .contains("escolha um início posterior"));
     }
 
@@ -70,13 +92,13 @@ class TarifacaoTest {
         http.perform(post("/api/transportadoras").with(Sessoes.operador()).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"cnpj\":\"11111111000103\",\"nome\":\"API\"}"))
                 .andExpect(status().isConflict());
-        long id = tarifacao.transportadoras().stream().filter(t -> t.nome().equals("API")).findFirst().orElseThrow().id();
-        assertEquals("API", tarifacao.transportadora(id).orElseThrow().nome());
+        long id = listarTransportadoras.executar().stream().filter(t -> t.nome().equals("API")).findFirst().orElseThrow().id();
+        assertEquals("API", buscarTransportadora.executar(id).orElseThrow().nome());
 
         criarTabela(id, "0;100;95\\n200;;78").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("falta uma faixa de 100 a 200 kg"));
         criarTabela(id, "0;100;95\\n100;;78").andExpect(status().isCreated());
-        long tabela = tarifacao.tabelas().stream().filter(t -> t.transportadora().equals("API")).findFirst().orElseThrow().id();
+        long tabela = listarTabelas.executar().stream().filter(t -> t.transportadora().equals("API")).findFirst().orElseThrow().id();
         http.perform(post("/api/tabelas/{id}/publicacao", tabela).with(Sessoes.cliente(1)).with(csrf()))
                 .andExpect(status().isForbidden());
         http.perform(post("/api/tabelas/{id}/publicacao", tabela).with(Sessoes.operador()).with(csrf()))
@@ -89,7 +111,7 @@ class TarifacaoTest {
 
     @Test
     void recusaTransportadoraInexistenteEUfInvalida() {
-        assertThrows(IllegalArgumentException.class, () -> tarifacao.criarRascunho(-1, new Rota("GO", "SP"), HOJE,
+        assertThrows(IllegalArgumentException.class, () -> criarRascunho.executar(-1, new Rota("GO", "SP"), HOJE,
                 CONDICOES, TabelasDeTeste.faixas()));
         assertThrows(IllegalArgumentException.class, () -> new Rota("go", "SP"));
     }
@@ -105,13 +127,13 @@ class TarifacaoTest {
     }
 
     private long publicada(long transportadora, Rota rota, LocalDate inicio) {
-        long id = tarifacao.criarRascunho(transportadora, rota, inicio, CONDICOES, TabelasDeTeste.faixas());
-        tarifacao.publicar(id);
+        long id = criarRascunho.executar(transportadora, rota, inicio, CONDICOES, TabelasDeTeste.faixas());
+        publicar.executar(id);
         return id;
     }
 
     private long vigente(Rota rota, LocalDate dia) {
-        var vigentes = tarifacao.vigentes(rota, dia);
+        var vigentes = buscarVigentes.executar(rota, dia);
         assertEquals(1, vigentes.size());
         return vigentes.getFirst().tabela().id();
     }

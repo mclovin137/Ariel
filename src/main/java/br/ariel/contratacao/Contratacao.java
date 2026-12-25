@@ -5,7 +5,8 @@ import br.ariel.acesso.dominio.Papel;
 import br.ariel.acesso.integracao.Identidade;
 import br.ariel.contratacao.FonteDeOfertas.Pedido;
 import br.ariel.contratacao.FonteDeOfertas.Proposta;
-import br.ariel.tarifacao.Tarifacao;
+import br.ariel.tarifacao.actor.BuscarTabelaActor;
+import br.ariel.tarifacao.actor.BuscarTransportadoraActor;
 import br.ariel.tarifacao.dominio.CalculadoraFrete;
 import br.ariel.tarifacao.dominio.Calendario;
 import br.ariel.tarifacao.dominio.Carga;
@@ -46,7 +47,8 @@ public class Contratacao {
     private final ConsultaParalela consulta;
     private final Contratos contratos;
     private final EmissorCte emissor;
-    private final Tarifacao tarifacao;
+    private final BuscarTransportadoraActor transportadoras;
+    private final BuscarTabelaActor tabelas;
     private final BuscarClienteActor clientes;
     private final Identidade identidade;
     private final ApplicationEventPublisher eventos;
@@ -54,14 +56,16 @@ public class Contratacao {
     private final CalculadoraFrete calculadora = new CalculadoraFrete();
 
     Contratacao(TabelasProprias proprias, ApisExternas externas, ConsultaParalela consulta, Contratos contratos,
-                EmissorCte emissor, Tarifacao tarifacao, BuscarClienteActor clientes, Identidade identidade,
+                EmissorCte emissor, BuscarTransportadoraActor transportadoras, BuscarTabelaActor tabelas,
+                BuscarClienteActor clientes, Identidade identidade,
                 ApplicationEventPublisher eventos, MeterRegistry metricas) {
         this.proprias = proprias;
         this.externas = externas;
         this.consulta = consulta;
         this.contratos = contratos;
         this.emissor = emissor;
-        this.tarifacao = tarifacao;
+        this.transportadoras = transportadoras;
+        this.tabelas = tabelas;
         this.clientes = clientes;
         this.identidade = identidade;
         this.eventos = eventos;
@@ -108,7 +112,7 @@ public class Contratacao {
     /** Refaz a conta de cada opção. Existe uma só regra; ao criar a segunda, escolha pela {@code versaoRegra}. */
     public List<Conferencia> conferir(Cotacao cotacao) {
         return cotacao.opcoes().stream().map(o -> new Conferencia(o.transportadoraId(), o.totalCentavos(),
-                o.tabelaId() == null ? null : tarifacao.tabela(o.tabelaId())
+                o.tabelaId() == null ? null : tabelas.executar(o.tabelaId())
                         .map(t -> calculadora.calcular(cotacao.carga(), t).totalCentavos()).orElse(null))).toList();
     }
 
@@ -134,7 +138,7 @@ public class Contratacao {
             throw new IllegalArgumentException("informe ao menos uma nota fiscal");
         }
         var agora = ZonedDateTime.now(Calendario.FUSO);
-        var cte = emissor.emitir(new EmissorCte.Dados(tarifacao.transportadora(transportadoraId).orElseThrow(),
+        var cte = emissor.emitir(new EmissorCte.Dados(transportadoras.executar(transportadoraId).orElseThrow(),
                 tomador, Uf.de(cotacao.rota().ufOrigem()),
                 Uf.de(cotacao.rota().ufDestino()), opcao.totalCentavos(), cotacao.carga().pesoTaxadoKg(),
                 cotacao.carga().valorNotaCentavos(), contratos.proximoNumeroCte(), agora));
