@@ -13,11 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
-import br.ariel.tarifacao.dominio.Rota;
-import br.ariel.tarifacao.FaixaPeso;
-import br.ariel.tarifacao.FaixasPeso;
 import br.ariel.tarifacao.Tarifacao;
 import br.ariel.tarifacao.dominio.Carga;
+import br.ariel.tarifacao.dominio.FaixaPeso;
+import br.ariel.tarifacao.dominio.FaixasPeso;
+import br.ariel.tarifacao.dominio.Rota;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;

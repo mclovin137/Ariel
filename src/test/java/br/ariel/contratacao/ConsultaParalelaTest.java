@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.ariel.contratacao.FonteDeOfertas.Pedido;
-import br.ariel.tarifacao.dominio.Rota;
 import br.ariel.tarifacao.dominio.Carga;
+import br.ariel.tarifacao.dominio.Rota;
 import br.ariel.tarifacao.dominio.Transportadora;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;

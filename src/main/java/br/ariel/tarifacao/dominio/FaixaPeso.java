@@ -1,4 +1,4 @@
-package br.ariel.tarifacao;
+package br.ariel.tarifacao.dominio;
 
 /** Faixa [deKg, ateKg). {@code ateKg} nulo significa sem limite superior. */
 public record FaixaPeso(long deKg, Long ateKg, long valorKgCentavos) {

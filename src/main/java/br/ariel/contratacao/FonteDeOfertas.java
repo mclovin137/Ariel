@@ -1,9 +1,9 @@
 package br.ariel.contratacao;
 
-import br.ariel.tarifacao.dominio.Rota;
-import br.ariel.tarifacao.Frete;
-import br.ariel.tarifacao.ItemFrete;
 import br.ariel.tarifacao.dominio.Carga;
+import br.ariel.tarifacao.dominio.Frete;
+import br.ariel.tarifacao.dominio.ItemFrete;
+import br.ariel.tarifacao.dominio.Rota;
 import br.ariel.tarifacao.dominio.Transportadora;
 import java.time.Duration;
 import java.time.LocalDate;

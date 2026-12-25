@@ -1,7 +1,7 @@
 package br.ariel.contratacao;
 
-import br.ariel.tarifacao.CalculadoraFrete;
 import br.ariel.tarifacao.Tarifacao;
+import br.ariel.tarifacao.dominio.CalculadoraFrete;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.stereotype.Component;

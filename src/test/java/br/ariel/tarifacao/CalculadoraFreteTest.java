@@ -4,7 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import br.ariel.tarifacao.dominio.CalculadoraFrete;
 import br.ariel.tarifacao.dominio.Carga;
+import br.ariel.tarifacao.dominio.FaixaPeso;
+import br.ariel.tarifacao.dominio.FaixasPeso;
+import br.ariel.tarifacao.dominio.ItemFrete;
+import br.ariel.tarifacao.dominio.TabelaFrete;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;

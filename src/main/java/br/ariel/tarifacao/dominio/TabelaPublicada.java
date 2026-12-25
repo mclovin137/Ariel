@@ -1,6 +1,5 @@
-package br.ariel.tarifacao;
+package br.ariel.tarifacao.dominio;
 
-import br.ariel.tarifacao.dominio.Rota;
 import java.time.LocalDate;
 
 public record TabelaPublicada(long tabelaId, long transportadoraId, Rota rota, int versao, LocalDate inicio) {
