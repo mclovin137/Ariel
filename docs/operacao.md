@@ -44,4 +44,10 @@ As rotas usam a malha didática até existir um extrato do OpenStreetMap. `scrip
 
 ## Voltar para antes da V8
 
-A migração V8 troca os nomes gravados nos eventos entre módulos e roda uma vez só. Pare a versão antiga antes de subir a nova. Se precisar voltar, espere `ariel.eventos.parados` chegar a zero: a versão antiga não entrega evento com nome novo, nem a nova entrega o que a antiga deixar pendente. Nada se perde do banco; ao subir de novo, rode à mão os dois `update` da V8.
+A migração V8 troca os nomes gravados nos eventos entre módulos e roda uma vez só. Pare a versão antiga antes de subir a nova. Se precisar voltar, feche a entrada e espere esta consulta dar zero (a métrica `ariel.eventos.parados` só vê o que passou de cinco minutos):
+
+```sql
+select count(*) from eventos.event_publication where completion_date is null;
+```
+
+A versão antiga não entrega evento com nome novo, nem a nova entrega o que a antiga deixar pendente. Nada se perde do banco; ao subir de novo, rode à mão os dois `update` da V8. A volta automática de `infra/trocar-versao.sh` não espera nem faz isso: depois dela, confira a consulta.

@@ -142,6 +142,17 @@ class RastreamentoTest {
     }
 
     @Test
+    void defeitoNossoNoWebhookPedeNovaTentativa() throws Exception {
+        jdbc.sql("alter table rastreamento.ocorrencia add constraint defeito check (codigo <> 6) not valid").update();
+        try {
+            webhook(6, "2026-12-24T14:30:00").andExpect(status().isInternalServerError());
+        } finally {
+            jdbc.sql("alter table rastreamento.ocorrencia drop constraint defeito").update();
+        }
+        webhook(6, "2026-12-24T14:30:00").andExpect(status().isAccepted());
+    }
+
+    @Test
     void outroClienteNaoVeALinhaDoTempo() throws Exception {
         linhaDoTempo(cenario.cliente("Curioso")).andExpect(status().isNotFound());
         http.perform(multipart("/api/transportadoras/{t}/ocoren", 1).file(new MockMultipartFile("arquivo", new byte[0]))
