@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import br.ariel.acesso.Cadastros;
+import br.ariel.acesso.dominio.Cliente;
 import br.ariel.tarifacao.Tarifacao;
 import br.ariel.tarifacao.Transportadora;
 import java.time.ZonedDateTime;
@@ -37,6 +37,6 @@ class EmissorCteTest {
 
     private static EmissorCte.Dados dados(String cnpj, Uf origem, Uf destino) {
         return new EmissorCte.Dados(new Transportadora(1, cnpj, "Ventania"),
-                new Cadastros.Cliente(1, "98ZYX76501DE10", "Loja"), origem, destino, 51_690, 380, 4_500_000, 7, EMISSAO);
+                new Cliente(1, "98ZYX76501DE10", "Loja"), origem, destino, 51_690, 380, 4_500_000, 7, EMISSAO);
     }
 }
