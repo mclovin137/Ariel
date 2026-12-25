@@ -1,10 +1,11 @@
-package br.ariel.notificacao;
+package br.ariel.notificacao.integracao;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import br.ariel.notificacao.dominio.Canal;
 import java.net.InetAddress;
 import java.util.List;
 import org.junit.jupiter.api.Test;

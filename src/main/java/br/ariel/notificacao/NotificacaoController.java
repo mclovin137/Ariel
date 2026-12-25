@@ -1,6 +1,9 @@
 package br.ariel.notificacao;
 
 import br.ariel.acesso.integracao.Identidade;
+import br.ariel.notificacao.dao.EnvioDAO;
+import br.ariel.notificacao.dominio.Canal;
+import br.ariel.notificacao.dominio.Preferencia;
 import br.ariel.rastreamento.dominio.CodigoOcorrencia;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -25,11 +28,13 @@ class NotificacaoController {
     record Aviso(long embarqueId, Canal canal, String destino, String assunto, String estado, int tentativas) {
     }
 
+    private static final int LIMITE_AVISOS = 100;
+
     private final Notificacao notificacao;
-    private final Envios envios;
+    private final EnvioDAO envios;
     private final Identidade identidade;
 
-    NotificacaoController(Notificacao notificacao, Envios envios, Identidade identidade) {
+    NotificacaoController(Notificacao notificacao, EnvioDAO envios, Identidade identidade) {
         this.notificacao = notificacao;
         this.envios = envios;
         this.identidade = identidade;
@@ -49,7 +54,7 @@ class NotificacaoController {
 
     @GetMapping("/avisos")
     List<Aviso> avisos() {
-        return envios.doCliente(identidade.atual().clienteId()).stream()
+        return envios.doCliente(identidade.atual().clienteId(), LIMITE_AVISOS).stream()
                 .map(e -> new Aviso(e.embarqueId(), e.canal(), e.destino(), e.assunto(), e.estado(), e.tentativas())).toList();
     }
 }

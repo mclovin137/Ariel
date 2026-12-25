@@ -13,6 +13,8 @@ import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
 import br.ariel.contratacao.dto.EmbarqueDTO;
+import br.ariel.notificacao.dominio.Canal;
+import br.ariel.notificacao.dominio.Preferencia;
 import br.ariel.rastreamento.actor.ReceberActor;
 import br.ariel.rastreamento.actor.RegistrarOcorrenciaActor;
 import br.ariel.rastreamento.dominio.CanalDeEntrada;
