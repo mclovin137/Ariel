@@ -1,5 +1,9 @@
-package br.ariel.roteirizacao;
+package br.ariel.roteirizacao.integracao;
 
+import br.ariel.roteirizacao.dominio.Cidade;
+import br.ariel.roteirizacao.dominio.Estrada;
+import br.ariel.roteirizacao.dominio.Malha;
+import br.ariel.roteirizacao.dominio.Roteirizador;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
