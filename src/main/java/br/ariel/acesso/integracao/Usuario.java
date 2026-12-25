@@ -1,5 +1,6 @@
-package br.ariel.acesso;
+package br.ariel.acesso.integracao;
 
+import br.ariel.acesso.dominio.Papel;
 import java.io.Serial;
 import java.util.Collection;
 import java.util.List;

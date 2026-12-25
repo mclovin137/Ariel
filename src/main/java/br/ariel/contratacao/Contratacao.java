@@ -1,8 +1,8 @@
 package br.ariel.contratacao;
 
 import br.ariel.acesso.Cadastros;
-import br.ariel.acesso.Identidade;
-import br.ariel.acesso.Papel;
+import br.ariel.acesso.dominio.Papel;
+import br.ariel.acesso.integracao.Identidade;
 import br.ariel.contratacao.FonteDeOfertas.Pedido;
 import br.ariel.contratacao.FonteDeOfertas.Proposta;
 import br.ariel.tarifacao.CalculadoraFrete;

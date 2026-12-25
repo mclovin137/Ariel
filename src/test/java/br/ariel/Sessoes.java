@@ -1,7 +1,7 @@
 package br.ariel;
 
-import br.ariel.acesso.Papel;
-import br.ariel.acesso.Usuario;
+import br.ariel.acesso.dominio.Papel;
+import br.ariel.acesso.integracao.Usuario;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 

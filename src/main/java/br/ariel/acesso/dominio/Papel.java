@@ -1,4 +1,4 @@
-package br.ariel.acesso;
+package br.ariel.acesso.dominio;
 
 public enum Papel {
     /** Equipe do embarcador: cadastra tabelas e vê todos os clientes. */

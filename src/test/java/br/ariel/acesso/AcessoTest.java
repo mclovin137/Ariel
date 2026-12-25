@@ -12,6 +12,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
+import br.ariel.acesso.dominio.Papel;
+import br.ariel.acesso.integracao.Identidade;
+import br.ariel.acesso.integracao.LimiteDeLogin;
+import br.ariel.acesso.integracao.Usuario;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;

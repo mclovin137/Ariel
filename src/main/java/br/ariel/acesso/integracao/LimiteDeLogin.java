@@ -1,5 +1,9 @@
-package br.ariel.acesso;
+package br.ariel.acesso.integracao;
 
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
@@ -7,10 +11,6 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -21,7 +21,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Freia tentativa de adivinhar senha, em memória: por minuto, dez logins por endereço e trinta por conta. O limite
  * por conta deixa um atacante com vários endereços atrasar o login de alguém; foi aceito em troca de barrar o ataque.
  */
-class LimiteDeLogin extends OncePerRequestFilter {
+public class LimiteDeLogin extends OncePerRequestFilter {
 
     private static final int POR_ENDERECO = 10;
     private static final int POR_CONTA = 30;
@@ -37,7 +37,7 @@ class LimiteDeLogin extends OncePerRequestFilter {
     private final Clock relogio;
     private volatile Instant proximaLimpeza = Instant.EPOCH;
 
-    LimiteDeLogin(Clock relogio) {
+    public LimiteDeLogin(Clock relogio) {
         this.relogio = relogio;
     }
 
@@ -62,11 +62,11 @@ class LimiteDeLogin extends OncePerRequestFilter {
         }
     }
 
-    int chavesGuardadas() {
+    public int chavesGuardadas() {
         return contagens.size();
     }
 
-    boolean permitir(String chave, int maximo) {
+    public boolean permitir(String chave, int maximo) {
         var agora = relogio.instant();
         var limite = agora.minus(JANELA);
         if (proximaLimpeza.isBefore(agora)) {

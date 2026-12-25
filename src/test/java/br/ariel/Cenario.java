@@ -1,8 +1,8 @@
 package br.ariel;
 
 import br.ariel.acesso.Cadastros;
-import br.ariel.acesso.Papel;
-import br.ariel.acesso.Usuario;
+import br.ariel.acesso.dominio.Papel;
+import br.ariel.acesso.integracao.Usuario;
 import br.ariel.contratacao.Contratacao;
 import br.ariel.contratacao.Embarque;
 import br.ariel.contratacao.NotaFiscal;

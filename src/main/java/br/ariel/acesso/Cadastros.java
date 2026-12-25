@@ -1,5 +1,7 @@
 package br.ariel.acesso;
 
+import br.ariel.acesso.dominio.Papel;
+import br.ariel.acesso.integracao.Usuario;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;

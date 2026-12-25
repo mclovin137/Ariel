@@ -1,5 +1,6 @@
-package br.ariel.acesso;
+package br.ariel.acesso.integracao;
 
+import br.ariel.acesso.dominio.Papel;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 

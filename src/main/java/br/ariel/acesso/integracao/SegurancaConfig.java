@@ -1,4 +1,4 @@
-package br.ariel.acesso;
+package br.ariel.acesso.integracao;
 
 import jakarta.servlet.DispatcherType;
 import java.time.Clock;
