@@ -1,5 +1,6 @@
-package br.ariel.notificacao;
+package br.ariel.notificacao.integracao;
 
+import br.ariel.notificacao.dominio.Canal;
 import java.math.BigInteger;
 import java.net.InetAddress;
 import java.net.URI;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
  * novo em cada envio, porque o DNS pode mudar.
  */
 @Component
-class ValidadorDestino {
+public class ValidadorDestino {
 
     private static final Pattern EMAIL = Pattern.compile("[^\\s@,;<>\"]{1,64}@[A-Za-z0-9.-]{1,190}\\.[A-Za-z]{2,}");
     private static final int PORTA_HTTPS = 443;
@@ -32,7 +33,7 @@ class ValidadorDestino {
         this.permitirInterno = permitirInterno;
     }
 
-    void exigirValido(Canal canal, String destino) {
+    public void exigirValido(Canal canal, String destino) {
         if (canal == Canal.EMAIL) {
             if (destino == null || !EMAIL.matcher(destino).matches()) {
                 throw new IllegalArgumentException("e-mail de destino inválido");

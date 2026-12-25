@@ -1,5 +1,6 @@
 package br.ariel.notificacao;
 
+import br.ariel.notificacao.dao.EnvioDAO;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
@@ -22,19 +23,19 @@ class Despachante {
     private static final int LOTE = 100;
     private static final Duration PRAZO_NA_FILA = Duration.ofMinutes(5);
 
-    private final Envios envios;
+    private final EnvioDAO envios;
     private final Fila fila;
     private final TransactionTemplate transacao;
     private final FailedEventPublications eventos;
 
-    Despachante(Envios envios, Fila fila, TransactionTemplate transacao, FailedEventPublications eventos,
+    Despachante(EnvioDAO envios, Fila fila, TransactionTemplate transacao, FailedEventPublications eventos,
                 MeterRegistry metricas) {
         this.envios = envios;
         this.fila = fila;
         this.transacao = transacao;
         this.eventos = eventos;
-        Gauge.builder("ariel.envios.falhos", envios, Envios::falhos).register(metricas);
-        Gauge.builder("ariel.eventos.parados", envios, Envios::eventosParados).register(metricas);
+        Gauge.builder("ariel.envios.falhos", envios, EnvioDAO::falhos).register(metricas);
+        Gauge.builder("ariel.eventos.parados", envios, EnvioDAO::eventosParados).register(metricas);
     }
 
     @Scheduled(fixedDelayString = "${ariel.notificacao.intervalo:1s}")

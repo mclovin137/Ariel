@@ -1,5 +1,10 @@
 package br.ariel.notificacao;
 
+import br.ariel.notificacao.dao.EnvioDAO;
+import br.ariel.notificacao.dao.PreferenciaDAO;
+import br.ariel.notificacao.dominio.Aviso;
+import br.ariel.notificacao.dominio.Preferencia;
+import br.ariel.notificacao.integracao.ValidadorDestino;
 import br.ariel.rastreamento.dominio.EmbarqueMudouDeEstado;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
@@ -16,18 +21,20 @@ public class Notificacao {
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
     private static final int MAX_PREFERENCIAS = 20;
 
-    private final Envios envios;
+    private final EnvioDAO envios;
+    private final PreferenciaDAO preferencias;
     private final ValidadorDestino destinos;
     private final JsonMapper json;
 
-    Notificacao(Envios envios, ValidadorDestino destinos, JsonMapper json) {
+    Notificacao(EnvioDAO envios, PreferenciaDAO preferencias, ValidadorDestino destinos, JsonMapper json) {
         this.envios = envios;
+        this.preferencias = preferencias;
         this.destinos = destinos;
         this.json = json;
     }
 
     public List<Preferencia> preferencias(long clienteId) {
-        return envios.preferencias(clienteId);
+        return preferencias.listar(clienteId);
     }
 
     @Transactional
@@ -36,7 +43,7 @@ public class Notificacao {
             throw new IllegalArgumentException("no máximo " + MAX_PREFERENCIAS + " preferências");
         }
         novas.forEach(p -> destinos.exigirValido(p.canal(), p.destino()));
-        envios.substituirPreferencias(clienteId, novas);
+        preferencias.substituir(clienteId, novas);
     }
 
     @ApplicationModuleListener
@@ -48,13 +55,13 @@ public class Notificacao {
         corpoJson.put("chaveCte", e.chaveCte());
         corpoJson.put("fato", e.fato());
         corpoJson.put("dataHora", e.em());
-        for (var p : envios.preferencias(e.clienteId())) {
+        for (var p : preferencias.listar(e.clienteId())) {
             if (p.fato() == e.fato()) {
-                envios.agendar(e, p, "Embarque " + e.embarqueId() + ": " + texto, switch (p.canal()) {
+                envios.agendar(e, p, new Aviso("Embarque " + e.embarqueId() + ": " + texto, switch (p.canal()) {
                     case EMAIL -> "O embarque " + e.embarqueId() + " " + texto + " em " + DATA.format(e.em())
                             + ".\n\nCT-e: " + e.chaveCte() + "\n";
                     case WEBHOOK -> json.writeValueAsString(corpoJson);
-                });
+                }));
             }
         }
     }

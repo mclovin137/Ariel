@@ -1,4 +1,4 @@
-package br.ariel.notificacao;
+package br.ariel.notificacao.dominio;
 
 import br.ariel.rastreamento.dominio.CodigoOcorrencia;
 

@@ -1,5 +1,6 @@
 package br.ariel.notificacao;
 
+import br.ariel.notificacao.actor.EntregarAvisoActor;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -23,9 +24,9 @@ class FilaRabbit implements Fila {
     private static final int ESPERA_CONFIRMACAO_S = 5;
 
     private final RabbitTemplate rabbit;
-    private final Entregador entregador;
+    private final EntregarAvisoActor entregador;
 
-    FilaRabbit(RabbitTemplate rabbit, Entregador entregador) {
+    FilaRabbit(RabbitTemplate rabbit, EntregarAvisoActor entregador) {
         this.rabbit = rabbit;
         this.entregador = entregador;
     }
@@ -58,6 +59,6 @@ class FilaRabbit implements Fila {
 
     @RabbitListener(queues = FILA, concurrency = "16")
     void consumir(String envioId) {
-        entregador.entregar(UUID.fromString(envioId));
+        entregador.executar(UUID.fromString(envioId));
     }
 }
