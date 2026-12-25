@@ -7,6 +7,7 @@ import br.ariel.contratacao.FonteDeOfertas.Pedido;
 import br.ariel.contratacao.FonteDeOfertas.Proposta;
 import br.ariel.tarifacao.Tarifacao;
 import br.ariel.tarifacao.dominio.CalculadoraFrete;
+import br.ariel.tarifacao.dominio.Calendario;
 import br.ariel.tarifacao.dominio.Carga;
 import br.ariel.tarifacao.dominio.Rota;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -77,7 +78,7 @@ public class Contratacao {
         Uf.de(rota.ufDestino());
         var fontes = new ArrayList<FonteDeOfertas>(externas.fontes());
         fontes.addFirst(proprias);
-        var resultado = consulta.consultar(fontes, new Pedido(rota, carga, LocalDate.now(Tarifacao.FUSO)));
+        var resultado = consulta.consultar(fontes, new Pedido(rota, carga, LocalDate.now(Calendario.FUSO)));
         var cotacao = new Cotacao(UUID.randomUUID(), clienteId, rota, carga, ranquear(resultado.propostas(), pesos),
                 resultado.semResposta(), CalculadoraFrete.VERSAO_REGRA, Instant.now().truncatedTo(ChronoUnit.MICROS));
         contratos.salvar(cotacao);
@@ -132,7 +133,7 @@ public class Contratacao {
         if (notas.isEmpty()) {
             throw new IllegalArgumentException("informe ao menos uma nota fiscal");
         }
-        var agora = ZonedDateTime.now(Tarifacao.FUSO);
+        var agora = ZonedDateTime.now(Calendario.FUSO);
         var cte = emissor.emitir(new EmissorCte.Dados(tarifacao.transportadora(transportadoraId).orElseThrow(),
                 tomador, Uf.de(cotacao.rota().ufOrigem()),
                 Uf.de(cotacao.rota().ufDestino()), opcao.totalCentavos(), cotacao.carga().pesoTaxadoKg(),

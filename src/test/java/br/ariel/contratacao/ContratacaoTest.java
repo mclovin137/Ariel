@@ -14,7 +14,9 @@ import br.ariel.Cenario;
 import br.ariel.Sessoes;
 import br.ariel.TesteIntegrado;
 import br.ariel.tarifacao.Tarifacao;
+import br.ariel.tarifacao.dominio.Calendario;
 import br.ariel.tarifacao.dominio.Carga;
+import br.ariel.tarifacao.dominio.Condicoes;
 import br.ariel.tarifacao.dominio.FaixaPeso;
 import br.ariel.tarifacao.dominio.FaixasPeso;
 import br.ariel.tarifacao.dominio.Rota;
@@ -51,8 +53,8 @@ class ContratacaoTest {
         Cenario.entrarComo(cenario.cliente("Loja"));
         var cotacao = contratacao.cotar(null, rota, new Carga(380, 800, 4_500_000), Contratacao.PESOS_PADRAO);
 
-        long nova = tarifacao.criarRascunho(transportadora, rota, LocalDate.now(Tarifacao.FUSO).plusDays(1),
-                new Tarifacao.Condicoes(0, 0, 0, 0, 0, 9), new FaixasPeso(List.of(new FaixaPeso(0, null, 999))));
+        long nova = tarifacao.criarRascunho(transportadora, rota, LocalDate.now(Calendario.FUSO).plusDays(1),
+                new Condicoes(0, 0, 0, 0, 0, 9), new FaixasPeso(List.of(new FaixaPeso(0, null, 999))));
         tarifacao.publicar(nova);
 
         var relida = contratacao.cotacao(cotacao.id()).orElseThrow();

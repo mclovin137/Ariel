@@ -6,14 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.ariel.acesso.dominio.Cliente;
-import br.ariel.tarifacao.Tarifacao;
+import br.ariel.tarifacao.dominio.Calendario;
 import br.ariel.tarifacao.dominio.Transportadora;
 import java.time.ZonedDateTime;
 import org.junit.jupiter.api.Test;
 
 class EmissorCteTest {
 
-    private static final ZonedDateTime EMISSAO = ZonedDateTime.of(2026, 12, 24, 10, 0, 0, 0, Tarifacao.FUSO);
+    private static final ZonedDateTime EMISSAO = ZonedDateTime.of(2026, 12, 24, 10, 0, 0, 0, Calendario.FUSO);
 
     @Test
     void xmlPassaNoEsquemaOficialParaTodasAsUfsComCnpjAlfanumerico() throws Exception {

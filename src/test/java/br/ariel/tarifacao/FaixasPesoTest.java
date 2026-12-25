@@ -3,6 +3,7 @@ package br.ariel.tarifacao;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import br.ariel.tarifacao.builder.FaixasCsvBuilder;
 import br.ariel.tarifacao.dominio.FaixaPeso;
 import br.ariel.tarifacao.dominio.FaixasInvalidasException;
 import br.ariel.tarifacao.dominio.FaixasPeso;
@@ -40,16 +41,16 @@ class FaixasPesoTest {
 
     @Test
     void csvVaiEVolta() {
-        assertEquals(TabelasDeTeste.faixas(), FaixasCsv.importar(FaixasCsv.exportar(TabelasDeTeste.faixas())));
+        assertEquals(TabelasDeTeste.faixas(), FaixasCsvBuilder.importar(FaixasCsvBuilder.exportar(TabelasDeTeste.faixas())));
     }
 
     @Test
     void csvApontaALinhaComErro() {
-        assertEquals("linha 2: valor não é um número inteiro", erroCsv(FaixasCsv.CABECALHO + "\n0;;abc"));
-        assertEquals("linha 2: esperadas 3 colunas, vieram 2", erroCsv(FaixasCsv.CABECALHO + "\n0;95"));
-        assertEquals("linha 2: valor por kg deve ser maior que zero", erroCsv(FaixasCsv.CABECALHO + "\n0;;0"));
+        assertEquals("linha 2: valor não é um número inteiro", erroCsv(FaixasCsvBuilder.CABECALHO + "\n0;;abc"));
+        assertEquals("linha 2: esperadas 3 colunas, vieram 2", erroCsv(FaixasCsvBuilder.CABECALHO + "\n0;95"));
+        assertEquals("linha 2: valor por kg deve ser maior que zero", erroCsv(FaixasCsvBuilder.CABECALHO + "\n0;;0"));
         assertEquals("linha 1: cabeçalho esperado de_kg;ate_kg;valor_kg_centavos", erroCsv("0;;95"));
-        assertEquals("arquivo com mais de 1000 linhas", erroCsv(FaixasCsv.CABECALHO + "\n0;;1".repeat(1_000)));
+        assertEquals("arquivo com mais de 1000 linhas", erroCsv(FaixasCsvBuilder.CABECALHO + "\n0;;1".repeat(1_000)));
     }
 
     private static String erro(FaixaPeso... faixas) {
@@ -57,6 +58,6 @@ class FaixasPesoTest {
     }
 
     private static String erroCsv(String csv) {
-        return assertThrows(IllegalArgumentException.class, () -> FaixasCsv.importar(csv)).getMessage();
+        return assertThrows(IllegalArgumentException.class, () -> FaixasCsvBuilder.importar(csv)).getMessage();
     }
 }

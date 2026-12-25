@@ -1,5 +1,8 @@
 package br.ariel.tarifacao;
 
+import br.ariel.tarifacao.builder.FaixasCsvBuilder;
+import br.ariel.tarifacao.dominio.Condicoes;
+import br.ariel.tarifacao.dominio.ResumoDaTabela;
 import br.ariel.tarifacao.dominio.Rota;
 import br.ariel.tarifacao.dominio.Transportadora;
 import jakarta.validation.Valid;
@@ -30,7 +33,7 @@ class TarifacaoController {
     }
 
     record NovaTabela(@NotNull Long transportadoraId, @NotBlank String ufOrigem, @NotBlank String ufDestino,
-                      @NotNull LocalDate inicio, @NotNull Tarifacao.Condicoes condicoes,
+                      @NotNull LocalDate inicio, @NotNull Condicoes condicoes,
                       @NotBlank @Size(max = 100_000) String faixasCsv) {
     }
 
@@ -55,7 +58,7 @@ class TarifacaoController {
     }
 
     @GetMapping("/tabelas")
-    List<Tarifacao.Resumo> tabelas() {
+    List<ResumoDaTabela> tabelas() {
         return tarifacao.tabelas();
     }
 
@@ -63,7 +66,7 @@ class TarifacaoController {
     @ResponseStatus(HttpStatus.CREATED)
     Criado criar(@Valid @RequestBody NovaTabela nova) {
         return new Criado(tarifacao.criarRascunho(nova.transportadoraId(), new Rota(nova.ufOrigem(), nova.ufDestino()),
-                nova.inicio(), nova.condicoes(), FaixasCsv.importar(nova.faixasCsv())));
+                nova.inicio(), nova.condicoes(), FaixasCsvBuilder.importar(nova.faixasCsv())));
     }
 
     @PostMapping("/tabelas/{id}/publicacao")
@@ -74,6 +77,6 @@ class TarifacaoController {
 
     @GetMapping(value = "/tabelas/{id}/faixas.csv", produces = "text/csv;charset=UTF-8")
     ResponseEntity<String> exportar(@PathVariable long id) {
-        return ResponseEntity.of(tarifacao.tabela(id).map(t -> FaixasCsv.exportar(t.faixas())));
+        return ResponseEntity.of(tarifacao.tabela(id).map(t -> FaixasCsvBuilder.exportar(t.faixas())));
     }
 }
