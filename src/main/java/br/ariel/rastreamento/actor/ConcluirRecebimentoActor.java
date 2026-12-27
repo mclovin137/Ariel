@@ -1,6 +1,6 @@
 package br.ariel.rastreamento.actor;
 
-import br.ariel.rastreamento.dao.RecebimentoDAO;
+import br.ariel.rastreamento.dao.IRecebimentoDAO;
 import br.ariel.rastreamento.dominio.Resultado;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;
@@ -10,10 +10,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class ConcluirRecebimentoActor {
 
-    private final RecebimentoDAO recebimentos;
+    private final IRecebimentoDAO recebimentos;
     private final MeterRegistry metricas;
 
-    ConcluirRecebimentoActor(RecebimentoDAO recebimentos, MeterRegistry metricas) {
+    ConcluirRecebimentoActor(IRecebimentoDAO recebimentos, MeterRegistry metricas) {
         this.recebimentos = recebimentos;
         this.metricas = metricas;
     }

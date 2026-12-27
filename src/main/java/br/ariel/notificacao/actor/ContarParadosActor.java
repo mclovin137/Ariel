@@ -1,15 +1,15 @@
 package br.ariel.notificacao.actor;
 
-import br.ariel.notificacao.dao.EnvioDAO;
+import br.ariel.notificacao.dao.IEnvioDAO;
 import org.springframework.stereotype.Component;
 
 /** Números que os alertas acompanham. */
 @Component
 public class ContarParadosActor {
 
-    private final EnvioDAO envios;
+    private final IEnvioDAO envios;
 
-    ContarParadosActor(EnvioDAO envios) {
+    ContarParadosActor(IEnvioDAO envios) {
         this.envios = envios;
     }
 

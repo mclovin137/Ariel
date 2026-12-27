@@ -4,8 +4,8 @@ import br.ariel.contratacao.actor.LocalizarEmbarqueActor;
 import br.ariel.contratacao.actor.RegistrarDesfechoActor;
 import br.ariel.contratacao.dominio.Embarque;
 import br.ariel.contratacao.dominio.NotaFiscal;
-import br.ariel.rastreamento.dao.OcorrenciaDAO;
-import br.ariel.rastreamento.dao.SituacaoDAO;
+import br.ariel.rastreamento.dao.IOcorrenciaDAO;
+import br.ariel.rastreamento.dao.ISituacaoDAO;
 import br.ariel.rastreamento.dominio.CodigoOcorrencia;
 import br.ariel.rastreamento.dominio.EmbarqueMudouDeEstado;
 import br.ariel.rastreamento.dominio.EstadoEmbarque;
@@ -24,12 +24,12 @@ public class RegistrarOcorrenciaActor {
     private final LocalizarEmbarqueActor embarques;
     private final RegistrarDesfechoActor desfecho;
     private final ConcluirRecebimentoActor concluir;
-    private final SituacaoDAO situacoes;
-    private final OcorrenciaDAO ocorrencias;
+    private final ISituacaoDAO situacoes;
+    private final IOcorrenciaDAO ocorrencias;
     private final ApplicationEventPublisher eventos;
 
     RegistrarOcorrenciaActor(LocalizarEmbarqueActor embarques, RegistrarDesfechoActor desfecho,
-                             ConcluirRecebimentoActor concluir, SituacaoDAO situacoes, OcorrenciaDAO ocorrencias,
+                             ConcluirRecebimentoActor concluir, ISituacaoDAO situacoes, IOcorrenciaDAO ocorrencias,
                              ApplicationEventPublisher eventos) {
         this.embarques = embarques;
         this.desfecho = desfecho;

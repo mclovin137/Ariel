@@ -1,6 +1,6 @@
 package br.ariel.notificacao.actor;
 
-import br.ariel.notificacao.dao.EnvioDAO;
+import br.ariel.notificacao.dao.IEnvioDAO;
 import br.ariel.notificacao.integracao.IFila;
 import java.time.Duration;
 import org.slf4j.Logger;
@@ -17,11 +17,11 @@ public class DespacharAvisosActor {
     private static final Duration PRAZO_NA_FILA = Duration.ofMinutes(5);
     private static final Duration ESPERA_SEM_FILA = Duration.ofSeconds(5);
 
-    private final EnvioDAO envios;
+    private final IEnvioDAO envios;
     private final IFila fila;
     private final TransactionTemplate transacao;
 
-    DespacharAvisosActor(EnvioDAO envios, IFila fila, TransactionTemplate transacao) {
+    DespacharAvisosActor(IEnvioDAO envios, IFila fila, TransactionTemplate transacao) {
         this.envios = envios;
         this.fila = fila;
         this.transacao = transacao;

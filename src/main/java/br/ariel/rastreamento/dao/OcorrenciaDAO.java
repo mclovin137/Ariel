@@ -9,7 +9,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class OcorrenciaDAO {
+class OcorrenciaDAO implements IOcorrenciaDAO {
 
     private final JdbcClient jdbc;
 
@@ -17,7 +17,7 @@ public class OcorrenciaDAO {
         this.jdbc = jdbc;
     }
 
-    /** Falso quando o mesmo fato já tinha chegado, por qualquer canal. */
+    @Override
     public boolean gravar(long embarqueId, String chaveCte, Ocorrencia o, long recebimentoId) {
         return jdbc.sql("""
                 insert into rastreamento.ocorrencia (embarque_id, chave_cte, codigo, em, descricao, recebimento_id,
@@ -29,7 +29,7 @@ public class OcorrenciaDAO {
                 .param("d", o.descricao()).param("r", recebimentoId).update() == 1;
     }
 
-    /** Os mais recentes, em ordem de acontecimento: passado o limite, quem sai é o fato antigo. */
+    @Override
     public List<FatoRegistrado> listar(long embarqueId, int limite) {
         return jdbc.sql("""
                 select * from (

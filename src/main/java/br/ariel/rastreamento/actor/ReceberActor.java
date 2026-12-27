@@ -1,6 +1,6 @@
 package br.ariel.rastreamento.actor;
 
-import br.ariel.rastreamento.dao.RecebimentoDAO;
+import br.ariel.rastreamento.dao.IRecebimentoDAO;
 import br.ariel.rastreamento.dominio.CanalDeEntrada;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -10,9 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class ReceberActor {
 
-    private final RecebimentoDAO recebimentos;
+    private final IRecebimentoDAO recebimentos;
 
-    ReceberActor(RecebimentoDAO recebimentos) {
+    ReceberActor(IRecebimentoDAO recebimentos) {
         this.recebimentos = recebimentos;
     }
 

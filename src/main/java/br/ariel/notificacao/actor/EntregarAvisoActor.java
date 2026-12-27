@@ -1,6 +1,6 @@
 package br.ariel.notificacao.actor;
 
-import br.ariel.notificacao.dao.EnvioDAO;
+import br.ariel.notificacao.dao.IEnvioDAO;
 import br.ariel.notificacao.dominio.Canal;
 import br.ariel.notificacao.dominio.Envio;
 import br.ariel.notificacao.integracao.ICarteiro;
@@ -21,11 +21,11 @@ public class EntregarAvisoActor {
 
     private static final Logger LOG = LoggerFactory.getLogger(EntregarAvisoActor.class);
 
-    private final EnvioDAO envios;
+    private final IEnvioDAO envios;
     private final ValidadorDestino destinos;
     private final Map<Canal, ICarteiro> carteiros;
 
-    EntregarAvisoActor(EnvioDAO envios, ValidadorDestino destinos, List<ICarteiro> carteiros) {
+    EntregarAvisoActor(IEnvioDAO envios, ValidadorDestino destinos, List<ICarteiro> carteiros) {
         this.envios = envios;
         this.destinos = destinos;
         this.carteiros = carteiros.stream().collect(Collectors.toMap(ICarteiro::canal, Function.identity()));

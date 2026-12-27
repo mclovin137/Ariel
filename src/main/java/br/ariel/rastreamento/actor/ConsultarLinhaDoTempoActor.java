@@ -2,8 +2,8 @@ package br.ariel.rastreamento.actor;
 
 import br.ariel.contratacao.actor.AcharEmbarqueActor;
 import br.ariel.rastreamento.builder.LinhaDoTempoBuilder;
-import br.ariel.rastreamento.dao.OcorrenciaDAO;
-import br.ariel.rastreamento.dao.SituacaoDAO;
+import br.ariel.rastreamento.dao.IOcorrenciaDAO;
+import br.ariel.rastreamento.dao.ISituacaoDAO;
 import br.ariel.rastreamento.dto.LinhaDoTempoDTO;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -15,11 +15,11 @@ public class ConsultarLinhaDoTempoActor {
     private static final int LIMITE = 500;
 
     private final AcharEmbarqueActor embarques;
-    private final SituacaoDAO situacoes;
-    private final OcorrenciaDAO ocorrencias;
+    private final ISituacaoDAO situacoes;
+    private final IOcorrenciaDAO ocorrencias;
     private final LinhaDoTempoBuilder builder;
 
-    ConsultarLinhaDoTempoActor(AcharEmbarqueActor embarques, SituacaoDAO situacoes, OcorrenciaDAO ocorrencias,
+    ConsultarLinhaDoTempoActor(AcharEmbarqueActor embarques, ISituacaoDAO situacoes, IOcorrenciaDAO ocorrencias,
                                LinhaDoTempoBuilder builder) {
         this.embarques = embarques;
         this.situacoes = situacoes;

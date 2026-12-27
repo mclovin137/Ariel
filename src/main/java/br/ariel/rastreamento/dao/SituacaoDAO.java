@@ -6,7 +6,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class SituacaoDAO {
+class SituacaoDAO implements ISituacaoDAO {
 
     private final JdbcClient jdbc;
 
@@ -14,6 +14,7 @@ public class SituacaoDAO {
         this.jdbc = jdbc;
     }
 
+    @Override
     public void iniciar(long embarqueId) {
         jdbc.sql("""
                 insert into rastreamento.situacao (embarque_id, estado, atraso, avaria, em_revisao)
@@ -21,11 +22,12 @@ public class SituacaoDAO {
                 .params(embarqueId, EstadoEmbarque.CTE_AUTORIZADO.name()).update();
     }
 
-    /** A trava põe em fila as ocorrências simultâneas do mesmo embarque. */
+    @Override
     public SituacaoEmbarque travar(long embarqueId) {
         return buscar(embarqueId, " for update");
     }
 
+    @Override
     public SituacaoEmbarque buscar(long embarqueId) {
         return buscar(embarqueId, "");
     }
@@ -35,6 +37,7 @@ public class SituacaoDAO {
                 .param(embarqueId).query(SituacaoEmbarque.class).optional().orElseGet(SituacaoEmbarque::inicial);
     }
 
+    @Override
     public void atualizar(long embarqueId, SituacaoEmbarque s) {
         jdbc.sql("update rastreamento.situacao set estado = ?, atraso = ?, avaria = ?, em_revisao = ? where embarque_id = ?")
                 .params(s.estado().name(), s.atraso(), s.avaria(), s.emRevisao(), embarqueId).update();

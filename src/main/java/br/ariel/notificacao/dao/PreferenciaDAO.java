@@ -6,7 +6,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class PreferenciaDAO {
+class PreferenciaDAO implements IPreferenciaDAO {
 
     private final JdbcClient jdbc;
 
@@ -14,12 +14,13 @@ public class PreferenciaDAO {
         this.jdbc = jdbc;
     }
 
-    /** Sem limite aqui: a gravação não deixa passar de vinte por cliente. */
+    @Override
     public List<Preferencia> listar(long clienteId) {
         return jdbc.sql("select fato, canal, destino from notificacao.preferencia where cliente_id = ? order by id")
                 .param(clienteId).query(Preferencia.class).list();
     }
 
+    @Override
     public void substituir(long clienteId, List<Preferencia> novas) {
         jdbc.sql("delete from notificacao.preferencia where cliente_id = ?").param(clienteId).update();
         for (var p : novas) {

@@ -1,8 +1,8 @@
 package br.ariel.notificacao.actor;
 
 import br.ariel.notificacao.builder.AvisoBuilder;
-import br.ariel.notificacao.dao.EnvioDAO;
-import br.ariel.notificacao.dao.PreferenciaDAO;
+import br.ariel.notificacao.dao.IEnvioDAO;
+import br.ariel.notificacao.dao.IPreferenciaDAO;
 import br.ariel.rastreamento.dominio.EmbarqueMudouDeEstado;
 import org.springframework.stereotype.Component;
 
@@ -10,11 +10,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class AgendarAvisosActor {
 
-    private final PreferenciaDAO preferencias;
-    private final EnvioDAO envios;
+    private final IPreferenciaDAO preferencias;
+    private final IEnvioDAO envios;
     private final AvisoBuilder builder;
 
-    AgendarAvisosActor(PreferenciaDAO preferencias, EnvioDAO envios, AvisoBuilder builder) {
+    AgendarAvisosActor(IPreferenciaDAO preferencias, IEnvioDAO envios, AvisoBuilder builder) {
         this.preferencias = preferencias;
         this.envios = envios;
         this.builder = builder;

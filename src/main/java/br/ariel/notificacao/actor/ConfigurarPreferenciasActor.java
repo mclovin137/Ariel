@@ -2,7 +2,7 @@ package br.ariel.notificacao.actor;
 
 import br.ariel.acesso.integracao.Identidade;
 import br.ariel.notificacao.builder.AvisoBuilder;
-import br.ariel.notificacao.dao.PreferenciaDAO;
+import br.ariel.notificacao.dao.IPreferenciaDAO;
 import br.ariel.notificacao.dto.PreferenciaDTO;
 import br.ariel.notificacao.integracao.ValidadorDestino;
 import java.util.List;
@@ -14,12 +14,12 @@ public class ConfigurarPreferenciasActor {
 
     private static final int MAX_PREFERENCIAS = 20;
 
-    private final PreferenciaDAO preferencias;
+    private final IPreferenciaDAO preferencias;
     private final ValidadorDestino destinos;
     private final AvisoBuilder builder;
     private final Identidade identidade;
 
-    ConfigurarPreferenciasActor(PreferenciaDAO preferencias, ValidadorDestino destinos, AvisoBuilder builder,
+    ConfigurarPreferenciasActor(IPreferenciaDAO preferencias, ValidadorDestino destinos, AvisoBuilder builder,
                                 Identidade identidade) {
         this.preferencias = preferencias;
         this.destinos = destinos;
