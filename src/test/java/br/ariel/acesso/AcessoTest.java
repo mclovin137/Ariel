@@ -46,30 +46,30 @@ class AcessoTest {
 
     @Test
     void loginAbreSessaoESenhaErradaDa401() throws Exception {
-        http.perform(post("/api/login").with(csrf()).param("username", "operador@ariel.test").param("password", "errada"))
+        http.perform(post("/api/v1/login").with(csrf()).param("username", "operador@ariel.test").param("password", "errada"))
                 .andExpect(status().isUnauthorized());
-        var resposta = http.perform(post("/api/login").with(csrf()).param("username", "Operador@Ariel.test")
+        var resposta = http.perform(post("/api/v1/login").with(csrf()).param("username", "Operador@Ariel.test")
                 .param("password", "senha-so-de-teste")).andExpect(status().isNoContent()).andReturn();
         var sessao = (MockHttpSession) resposta.getRequest().getSession(false);
-        http.perform(get("/api/eu").session(sessao)).andExpect(jsonPath("$.papel").value("OPERADOR"));
+        http.perform(get("/api/v1/eu").session(sessao)).andExpect(jsonPath("$.papel").value("OPERADOR"));
     }
 
     @Test
     void semLoginDa401ESemCsrfDa403() throws Exception {
-        http.perform(get("/api/eu")).andExpect(status().isUnauthorized());
-        http.perform(post("/api/login").param("username", "a").param("password", "b")).andExpect(status().isForbidden());
-        http.perform(get("/api/csrf")).andExpect(status().isNoContent());
+        http.perform(get("/api/v1/eu")).andExpect(status().isUnauthorized());
+        http.perform(post("/api/v1/login").param("username", "a").param("password", "b")).andExpect(status().isForbidden());
+        http.perform(get("/api/v1/csrf")).andExpect(status().isNoContent());
     }
 
     @Test
     void operadorCadastraEClienteNao() throws Exception {
         String novo = "{\"cnpj\": \"12ABC34501DE35\", \"nome\": \"Loja Miranda\"}";
-        http.perform(post("/api/clientes").with(Sessoes.operador()).with(csrf())
+        http.perform(post("/api/v1/clientes").with(Sessoes.operador()).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(novo)).andExpect(status().isCreated());
-        http.perform(get("/api/clientes").with(Sessoes.operador()))
+        http.perform(get("/api/v1/clientes").with(Sessoes.operador()))
                 .andExpect(jsonPath("$[?(@.cnpj == '12ABC34501DE35')].nome").value("Loja Miranda"));
-        http.perform(get("/api/clientes").with(Sessoes.cliente(1))).andExpect(status().isForbidden());
-        http.perform(post("/api/usuarios").with(Sessoes.cliente(1)).with(csrf())
+        http.perform(get("/api/v1/clientes").with(Sessoes.cliente(1))).andExpect(status().isForbidden());
+        http.perform(post("/api/v1/usuarios").with(Sessoes.cliente(1)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"x@y.test\",\"senha\":\"123456789012\",\"papel\":\"OPERADOR\"}"))
                 .andExpect(status().isForbidden());
@@ -102,7 +102,7 @@ class AcessoTest {
     void usuarioPrecisaDeSenhaLonga() throws Exception {
         assertThrows(IllegalArgumentException.class,
                 () -> criarUsuario.executar("a@b.test", "curta", Papel.OPERADOR, null));
-        http.perform(post("/api/usuarios").with(Sessoes.operador()).with(csrf())
+        http.perform(post("/api/v1/usuarios").with(Sessoes.operador()).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"novo@y.test\",\"senha\":\"123456789012\",\"papel\":\"OPERADOR\"}"))
                 .andExpect(status().isCreated());
@@ -111,15 +111,15 @@ class AcessoTest {
 
     @Test
     void limiteValeParaCaminhoCodificadoEPorConta() throws Exception {
-        assertEquals(429, ultimoDe(11, "/api/login", i -> "10.9.9.1", i -> "x" + i + "@y.test"));
-        assertEquals(429, ultimoDe(11, "/api/%6cogin", i -> "10.9.9.2", i -> "x" + i + "@y.test"));
-        assertEquals(429, ultimoDe(31, "/api/login", i -> "10.9.8." + i, i -> "alvo@y.test"));
+        assertEquals(429, ultimoDe(11, "/api/v1/login", i -> "10.9.9.1", i -> "x" + i + "@y.test"));
+        assertEquals(429, ultimoDe(11, "/api/v1/%6cogin", i -> "10.9.9.2", i -> "x" + i + "@y.test"));
+        assertEquals(429, ultimoDe(31, "/api/v1/login", i -> "10.9.8." + i, i -> "alvo@y.test"));
     }
 
     @Test
     void nomeGiganteERecusadoAntesDeOcuparMemoria() throws Exception {
         for (int i = 0; i < 12; i++) {
-            http.perform(post("/api/login").with(csrf()).with(r -> {
+            http.perform(post("/api/v1/login").with(csrf()).with(r -> {
                 r.setRemoteAddr("10.9.9.3");
                 return r;
             }).param("username", "x".repeat(255)).param("password", "y")).andExpect(status().isUnauthorized());
@@ -178,12 +178,12 @@ class AcessoTest {
     @Test
     void cadastroRecusadoNaoVira500() throws Exception {
         String cliente = "{\"cnpj\": \"12ABC34501DE77\", \"nome\": \"Loja\"}";
-        cadastrar("/api/clientes", cliente).andExpect(status().isCreated());
-        cadastrar("/api/clientes", cliente).andExpect(status().isConflict());
-        cadastrar("/api/clientes", cliente.replace("77", "78").replace("Loja", "a\\u0000")).andExpect(status().isBadRequest());
+        cadastrar("/api/v1/clientes", cliente).andExpect(status().isCreated());
+        cadastrar("/api/v1/clientes", cliente).andExpect(status().isConflict());
+        cadastrar("/api/v1/clientes", cliente.replace("77", "78").replace("Loja", "a\\u0000")).andExpect(status().isBadRequest());
         String usuario = "{\"email\":\"v@y.test\",\"senha\":\"123456789012\",\"papel\":\"CLIENTE\",\"clienteId\":%s}";
-        cadastrar("/api/usuarios", usuario.formatted("null")).andExpect(status().isBadRequest());
-        cadastrar("/api/usuarios", usuario.formatted("999999")).andExpect(status().isBadRequest());
+        cadastrar("/api/v1/usuarios", usuario.formatted("null")).andExpect(status().isBadRequest());
+        cadastrar("/api/v1/usuarios", usuario.formatted("999999")).andExpect(status().isBadRequest());
     }
 
     private org.springframework.test.web.servlet.ResultActions cadastrar(String caminho, String corpo) throws Exception {

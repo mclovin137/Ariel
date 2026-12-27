@@ -42,26 +42,26 @@ def chamar(metodo, caminho, corpo=None, tipo="application/json"):
         return json.loads(texto) if texto else None
 
 
-chamar("GET", "/api/csrf")
-chamar("POST", "/api/login", {"username": os.environ.get("OPERADOR_EMAIL", "operador@ariel.test"),
+chamar("GET", "/api/v1/csrf")
+chamar("POST", "/api/v1/login", {"username": os.environ.get("OPERADOR_EMAIL", "operador@ariel.test"),
                               "password": os.environ["OPERADOR_SENHA"]}, "application/x-www-form-urlencoded")
-chamar("GET", "/api/csrf")
+chamar("GET", "/api/v1/csrf")
 
 cnpj = f"CT{time.time_ns() // 1_000_000 % 10**10:010d}99"
 hoje = datetime.date.today().isoformat()
-cliente = chamar("POST", "/api/clientes", {"cnpj": cnpj, "nome": "Loja do contrato"})["id"]
-transportadora = chamar("POST", "/api/transportadoras", {"cnpj": cnpj, "nome": "Transportadora do contrato"})["id"]
-tabela = chamar("POST", "/api/tabelas", {
+cliente = chamar("POST", "/api/v1/clientes", {"cnpj": cnpj, "nome": "Loja do contrato"})["id"]
+transportadora = chamar("POST", "/api/v1/transportadoras", {"cnpj": cnpj, "nome": "Transportadora do contrato"})["id"]
+tabela = chamar("POST", "/api/v1/tabelas", {
     "transportadoraId": transportadora, "ufOrigem": "AC", "ufDestino": "AP", "inicio": hoje,
     "condicoes": {"freteMinimoCentavos": 0, "adValoremBp": 0, "grisBp": 0, "pedagio100kgCentavos": 0, "tdeCentavos": 0,
                   "prazoDiasUteis": 3}, "faixasCsv": "de_kg;ate_kg;valor_kg_centavos\n0;;95"})["id"]
-chamar("POST", f"/api/tabelas/{tabela}/publicacao")
-cotacao = chamar("POST", "/api/cotacoes", {"clienteId": cliente, "ufOrigem": "AC", "ufDestino": "AP", "pesoKg": 10,
+chamar("POST", f"/api/v1/tabelas/{tabela}/publicacao")
+cotacao = chamar("POST", "/api/v1/cotacoes", {"clienteId": cliente, "ufOrigem": "AC", "ufDestino": "AP", "pesoKg": 10,
                                             "cubagemDm3": 0, "valorNotaCentavos": 1000})
-embarque = chamar("POST", "/api/embarques", {
+embarque = chamar("POST", "/api/v1/embarques", {
     "cotacaoId": cotacao["id"], "transportadoraId": transportadora, "justificativa": "contrato",
     "notas": [{"cnpjEmissor": cnpj, "serie": 1, "numero": 1}]})["id"]
-chamar("PUT", f"/api/preferencias?clienteId={cliente}",
+chamar("PUT", f"/api/v1/preferencias?clienteId={cliente}",
        [{"fato": "ATRASO", "canal": "EMAIL", "destino": "contrato@ariel.test"}])
 
 trocas = {'"{cliente}"': str(cliente), "{cliente}": str(cliente), "{embarque}": str(embarque), "{cnpj}": cnpj}

@@ -34,11 +34,11 @@ class RotasRESTTest {
     void semMapaInstaladoDa404ECidadeErradaDa400() throws Exception {
         consultar("/mapa", "GYN", "SAO").andExpect(status().isNotFound());
         consultar("", "GYN", "ZZZ").andExpect(status().isBadRequest());
-        http.perform(get("/api/rotas/cidades").with(Sessoes.cliente(1))).andExpect(jsonPath("$.length()").value(14));
+        http.perform(get("/api/v1/rotas/cidades").with(Sessoes.cliente(1))).andExpect(jsonPath("$.length()").value(14));
     }
 
     private ResultActions consultar(String caminho, String de, String para) throws Exception {
-        return http.perform(get("/api/rotas" + caminho).param("de", de).param("para", para)
+        return http.perform(get("/api/v1/rotas" + caminho).param("de", de).param("para", para)
                 .param("criterio", "DISTANCIA").with(Sessoes.cliente(1)));
     }
 }

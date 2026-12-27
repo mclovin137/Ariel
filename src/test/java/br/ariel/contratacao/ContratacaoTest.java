@@ -104,13 +104,13 @@ class ContratacaoTest {
                 .andExpect(jsonPath("$.justificativa").value("cliente pediu"));
         contratar(cliente, cotacao, cara, "de novo").andExpect(status().isConflict());
 
-        http.perform(get("/api/embarques").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.length()").value(1));
+        http.perform(get("/api/v1/embarques").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.length()").value(1));
         Cenario.entrarComo(cliente);
         long id = listar.executar().getFirst().id();
         SecurityContextHolder.clearContext();
-        http.perform(get("/api/embarques/{id}/cte.xml", id).with(Sessoes.cliente(cliente)))
+        http.perform(get("/api/v1/embarques/{id}/cte.xml", id).with(Sessoes.cliente(cliente)))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML));
-        http.perform(get("/api/embarques/{id}", id).with(Sessoes.operador())).andExpect(status().isOk());
+        http.perform(get("/api/v1/embarques/{id}", id).with(Sessoes.operador())).andExpect(status().isOk());
     }
 
     @Test
@@ -120,12 +120,12 @@ class ContratacaoTest {
         long dono = cenario.cliente("Dono");
         long curioso = cenario.cliente("Curioso");
         var embarque = cenario.embarque(dono, rota, cenario.nota(dono));
-        for (String caminho : List.of("/api/embarques/" + embarque.id(), "/api/embarques/" + embarque.id() + "/cte.xml",
-                "/api/cotacoes/" + embarque.cotacaoId(), "/api/cotacoes/" + embarque.cotacaoId() + "/conferencia")) {
+        for (String caminho : List.of("/api/v1/embarques/" + embarque.id(), "/api/v1/embarques/" + embarque.id() + "/cte.xml",
+                "/api/v1/cotacoes/" + embarque.cotacaoId(), "/api/v1/cotacoes/" + embarque.cotacaoId() + "/conferencia")) {
             http.perform(get(caminho).with(Sessoes.cliente(curioso))).andExpect(status().isNotFound());
             http.perform(get(caminho).with(Sessoes.cliente(dono))).andExpect(status().isOk());
         }
-        http.perform(get("/api/embarques").with(Sessoes.cliente(curioso))).andExpect(jsonPath("$.length()").value(0));
+        http.perform(get("/api/v1/embarques").with(Sessoes.cliente(curioso))).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
@@ -137,14 +137,14 @@ class ContratacaoTest {
         var nota = cenario.nota(dono);
         var embarque = cenario.embarque(dono, rota, nota);
         for (var filtro : java.util.Map.of("chaveCte", embarque.chaveCte(), "nota", "" + nota.numero()).entrySet()) {
-            var pedido = get("/api/embarques/busca").param(filtro.getKey(), filtro.getValue());
+            var pedido = get("/api/v1/embarques/busca").param(filtro.getKey(), filtro.getValue());
             http.perform(pedido.with(Sessoes.cliente(dono))).andExpect(jsonPath("$[0].id").value(embarque.id()));
         }
-        http.perform(get("/api/embarques/busca").param("chaveCte", embarque.chaveCte()).with(Sessoes.cliente(curioso)))
+        http.perform(get("/api/v1/embarques/busca").param("chaveCte", embarque.chaveCte()).with(Sessoes.cliente(curioso)))
                 .andExpect(jsonPath("$.length()").value(0));
-        http.perform(get("/api/embarques/busca").param("nota", "" + nota.numero()).with(Sessoes.cliente(curioso)))
+        http.perform(get("/api/v1/embarques/busca").param("nota", "" + nota.numero()).with(Sessoes.cliente(curioso)))
                 .andExpect(jsonPath("$.length()").value(0));
-        http.perform(get("/api/embarques/busca").with(Sessoes.cliente(dono))).andExpect(status().isBadRequest());
+        http.perform(get("/api/v1/embarques/busca").with(Sessoes.cliente(dono))).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -243,7 +243,7 @@ class ContratacaoTest {
     private org.springframework.test.web.servlet.ResultActions contratar(long cliente, CotacaoDTO cotacao,
             long transportadora, String motivo) throws Exception {
         var nota = cenario.nota(cliente);
-        return http.perform(post("/api/embarques").with(Sessoes.cliente(cliente)).with(csrf())
+        return http.perform(post("/api/v1/embarques").with(Sessoes.cliente(cliente)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("""
                         {"cotacaoId": "%s", "transportadoraId": %d, "justificativa": %s,
                          "notas": [{"cnpjEmissor": "%s", "serie": 1, "numero": %d}]}""".formatted(cotacao.id(),
@@ -251,6 +251,6 @@ class ContratacaoTest {
     }
 
     private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder cotar(String corpo) {
-        return post("/api/cotacoes").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(corpo);
+        return post("/api/v1/cotacoes").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(corpo);
     }
 }

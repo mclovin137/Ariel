@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/embarques")
+@RequestMapping("/api/v1/embarques")
 class EmbarqueREST {
 
     private final ContratarActor contratar;

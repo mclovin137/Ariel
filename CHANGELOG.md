@@ -4,7 +4,8 @@ Uma entrada por versão, escrita no PR de promoção `dev → main` pela skill `
 
 ## Não lançado
 
-- Nada lançado ainda.
+- **Mudou:** toda a API passou para `/api/v1`, inclusive login, saída e o webhook das transportadoras (`/api/v1/webhooks/ocorrencias/{id}`). Os caminhos antigos não respondem mais.
+- **Riscos e limites:** transportadora que continuar no endereço antigo recebe 404 e a ocorrência se perde. Horatio e Pórcia precisam trocar o caminho junto com esta versão. O Caddy, a API e o front sobem juntos.
 
 <!-- Modelo de entrada (copiar acima de "Não lançado" ao fechar a versão):
 

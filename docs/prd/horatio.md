@@ -6,7 +6,7 @@
 
 **Escopo**
 1. Acesso com a sessão do próprio usuário.
-2. Busca de embarque pela chave do CT-e e pelo número da nota: `GET /api/embarques/busca`, já disponível.
+2. Busca de embarque pela chave do CT-e e pelo número da nota: `GET /api/v1/embarques/busca`, já disponível.
 3. Contrato OpenAPI versionado.
 
 **Aceite.** Com a sessão do cliente A, nenhum pedido devolve dado do cliente B. Encerrar a sessão corta o acesso no pedido seguinte.

@@ -45,7 +45,7 @@ class ErrosHttp {
     ProblemDetail recusadoPeloBanco(DataIntegrityViolationException e, HttpServletRequest pedido) {
         String codigo = e.getMostSpecificCause() instanceof SQLException s ? s.getSQLState() : "desconhecido";
         LOG.warn("o banco recusou um dado: erro {} em {} {}", codigo, pedido.getMethod(), pedido.getRequestURI());
-        if (pedido.getRequestURI().startsWith("/webhooks/")) {
+        if (pedido.getRequestURI().startsWith("/api/v1/webhooks/")) {
             return ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
         }
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "há um dado inválido ou uma referência que não existe");

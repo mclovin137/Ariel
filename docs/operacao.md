@@ -19,13 +19,15 @@
 Cada transportadora assina o corpo do webhook com HMAC-SHA256 e envia o resultado em hexadecimal no cabeçalho `X-Assinatura`. O segredo dela, com ao menos 32 bytes, fica em `infra/webhooks.env` como `ARIEL_WEBHOOK_SEGREDOS_<id>`.
 
 ```http
-POST /webhooks/ocorrencias/{id}
+POST /api/v1/webhooks/ocorrencias/{id}
 {"chaveCte": "44 posições", "codigo": 5, "dataHora": "2026-12-24T14:30:00", "descricao": "texto livre"}
 ```
 
+Até a versão com `/api/v1`, o endereço era `/webhooks/ocorrencias/{id}`, que deixou de responder. Avise cada transportadora do endereço novo antes de publicar: quem não trocar recebe 404, e a ocorrência não fica guardada.
+
 | Resposta | Significado |
 |---|---|
-| 202 | Recebida; se não puder ser aplicada, fica em `/api/ocorrencias/revisao` |
+| 202 | Recebida; se não puder ser aplicada, fica em `/api/v1/ocorrencias/revisao` |
 | 200 | Repetida, sem efeito |
 | 400 | Fora do formato, mas guardada para revisão |
 | 401 | Assinatura errada; nada é guardado |

@@ -80,10 +80,10 @@ try {
   }
   await foto('tabelas');
 
-  const cliente = JSON.parse((await api('POST', '/api/clientes', { cnpj: '98ZYX76501DE10', nome: 'Loja Miranda' })).corpo).id;
-  const outro = JSON.parse((await api('POST', '/api/clientes', { cnpj: '98ZYX76501DE29', nome: 'Curioso' })).corpo).id;
-  await api('POST', '/api/usuarios', { email: 'loja@ariel.test', senha: 'senha-da-loja-1', papel: 'CLIENTE', clienteId: cliente });
-  await api('POST', '/api/usuarios', { email: 'curioso@ariel.test', senha: 'senha-curiosa-1', papel: 'CLIENTE', clienteId: outro });
+  const cliente = JSON.parse((await api('POST', '/api/v1/clientes', { cnpj: '98ZYX76501DE10', nome: 'Loja Miranda' })).corpo).id;
+  const outro = JSON.parse((await api('POST', '/api/v1/clientes', { cnpj: '98ZYX76501DE29', nome: 'Curioso' })).corpo).id;
+  await api('POST', '/api/v1/usuarios', { email: 'loja@ariel.test', senha: 'senha-da-loja-1', papel: 'CLIENTE', clienteId: cliente });
+  await api('POST', '/api/v1/usuarios', { email: 'curioso@ariel.test', senha: 'senha-curiosa-1', papel: 'CLIENTE', clienteId: outro });
   await p.getByRole('button', { name: 'Sair' }).click();
 
   await entrar('loja@ariel.test', 'senha-da-loja-1');
@@ -112,12 +112,12 @@ try {
   await p.getByText('CT-e autorizado').waitFor();
 
   const corpo = JSON.stringify({ chaveCte: chave, codigo: 5, dataHora: '2026-12-24T14:30:47', descricao: 'Entregue a Miranda' });
-  const enviar = (assinatura) => fetch(`${WEBHOOK}/webhooks/ocorrencias/1`, { method: 'POST', body: corpo, headers: { 'X-Assinatura': assinatura } });
+  const enviar = (assinatura) => fetch(`${WEBHOOK}/api/v1/webhooks/ocorrencias/1`, { method: 'POST', body: corpo, headers: { 'X-Assinatura': assinatura } });
   const certa = createHmac('sha256', SEGREDO).update(corpo).digest('hex');
   assert.equal((await enviar('00')).status, 401);
   assert.equal((await enviar(certa)).status, 202);
   assert.equal((await enviar(certa)).status, 200);
-  assert.equal((await fetch(`${WEBHOOK}/api/eu`)).status, 404, 'a API não pode responder sem passar pelo Worker');
+  assert.equal((await fetch(`${WEBHOOK}/api/v1/eu`)).status, 404, 'a API não pode responder sem passar pelo Worker');
 
   await p.getByRole('button', { name: 'Atualizar' }).click();
   await p.locator('.cartao__metrica', { hasText: 'Entregue' }).waitFor();

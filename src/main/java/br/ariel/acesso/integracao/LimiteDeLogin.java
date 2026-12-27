@@ -32,7 +32,7 @@ public class LimiteDeLogin extends OncePerRequestFilter {
     }
 
     private final Map<String, Contagem> contagens = new ConcurrentHashMap<>();
-    /** O mesmo casamento de caminho do Spring Security: "/api/%6cogin" também é login. */
+    /** O mesmo casamento de caminho do Spring Security: "/api/v1/%6cogin" também é login. */
     private final RequestMatcher login = PathPatternRequestMatcher.pathPattern(HttpMethod.POST, SegurancaConfig.LOGIN);
     private final Clock relogio;
     private volatile Instant proximaLimpeza = Instant.EPOCH;

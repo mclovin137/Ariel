@@ -3,9 +3,10 @@
 }
 
 {$ARIEL_DOMINIO} {
-	# /api só responde ao Worker, que prova a origem com o segredo compartilhado.
+	# /api, fora o webhook, só responde ao Worker, que prova a origem com o segredo compartilhado.
 	@front {
 		path /api/*
+		not path /api/v1/webhooks/*
 		header X-Ariel-Origem {$ARIEL_SEGREDO_FRONT}
 	}
 	handle @front {
@@ -20,7 +21,7 @@
 	}
 
 	# Transportadoras chamam direto; a aplicação confere a assinatura.
-	handle /webhooks/* {
+	handle /api/v1/webhooks/* {
 		request_body {
 			max_size 64KB
 		}

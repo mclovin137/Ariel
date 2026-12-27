@@ -24,11 +24,11 @@ function cabecalhos(sessao, tipo) {
 export function setup() {
   // O pote de cookies do k6 guarda a sessão aqui; os usuários virtuais a recebem pronta pelo cabeçalho.
   const token = () => http.cookieJar().cookiesForURL(URL)['XSRF-TOKEN'][0];
-  http.get(`${URL}/api/csrf`);
-  const login = http.post(`${URL}/api/login`, { username: __ENV.OPERADOR_EMAIL, password: __ENV.OPERADOR_SENHA },
+  http.get(`${URL}/api/v1/csrf`);
+  const login = http.post(`${URL}/api/v1/login`, { username: __ENV.OPERADOR_EMAIL, password: __ENV.OPERADOR_SENHA },
     { headers: { 'X-XSRF-TOKEN': token() } });
   if (login.status !== 204) fail(`login respondeu ${login.status}`);
-  http.get(`${URL}/api/csrf`);
+  http.get(`${URL}/api/v1/csrf`);
   const pote = http.cookieJar().cookiesForURL(URL);
   const sessao = { token: token(), cookie: Object.entries(pote).map(([nome, v]) => `${nome}=${v[0]}`).join('; ') };
 
@@ -38,10 +38,10 @@ export function setup() {
     if (r.status >= 300) fail(`${caminho} respondeu ${r.status}: ${r.body}`);
     return r.body ? r.json('id') : null;
   };
-  const cliente = criar('/api/clientes', { cnpj: `CL${marca}0099`, nome: 'Carga' });
+  const cliente = criar('/api/v1/clientes', { cnpj: `CL${marca}0099`, nome: 'Carga' });
   for (let i = 0; i < TRANSPORTADORAS; i++) {
-    const transportadoraId = criar('/api/transportadoras', { cnpj: `K6${marca}0${i}99`, nome: `Carga ${i}` });
-    criar(`/api/tabelas/${criar('/api/tabelas', {
+    const transportadoraId = criar('/api/v1/transportadoras', { cnpj: `K6${marca}0${i}99`, nome: `Carga ${i}` });
+    criar(`/api/v1/tabelas/${criar('/api/v1/tabelas', {
       transportadoraId, ufOrigem: 'GO', ufDestino: 'MG', inicio: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
       condicoes: { freteMinimoCentavos: 9000, adValoremBp: 30, grisBp: 15, pedagio100kgCentavos: 450, tdeCentavos: 0, prazoDiasUteis: 2 + (i % 5) },
       faixasCsv: `de_kg;ate_kg;valor_kg_centavos\n0;100;${95 + i}\n100;500;78\n500;2000;62\n2000;;51`,
@@ -51,7 +51,7 @@ export function setup() {
 }
 
 export default function ({ sessao, cliente }) {
-  const r = http.post(`${URL}/api/cotacoes`, JSON.stringify({
+  const r = http.post(`${URL}/api/v1/cotacoes`, JSON.stringify({
     clienteId: cliente, ufOrigem: 'GO', ufDestino: 'MG', pesoKg: 1 + Math.floor(Math.random() * 3000), cubagemDm3: 1500,
     valorNotaCentavos: 1000000 + Math.floor(Math.random() * 90000000),
   }), Object.assign(cabecalhos(sessao), { tags: { cenario: 'cotar' } }));

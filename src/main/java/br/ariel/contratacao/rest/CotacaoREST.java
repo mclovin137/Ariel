@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/cotacoes")
+@RequestMapping("/api/v1/cotacoes")
 class CotacaoREST {
 
     private final CotarActor cotar;

@@ -83,7 +83,7 @@ class NotificacaoTest {
             assertEquals(1, comEmbarque(DESTINOS.webhooks, embarque.chaveCte()).size());
             assertEquals(2, contar(embarque, "ENVIADO"));
         });
-        http.perform(get("/api/avisos").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.length()").value(2));
+        http.perform(get("/api/v1/avisos").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.length()").value(2));
         assertTrue(comEmbarque(DESTINOS.webhooks, embarque.chaveCte()).getFirst().contains("\"fato\":\"ENTREGUE\""));
         assertEquals(2, contar(embarque, null));
     }
@@ -133,21 +133,21 @@ class NotificacaoTest {
         long cliente = cenario.cliente("API");
         configurar(cliente, "[{\"fato\": \"ATRASO\", \"canal\": \"EMAIL\", \"destino\": \"a@b.test\"}]")
                 .andExpect(status().isNoContent());
-        http.perform(get("/api/preferencias").with(Sessoes.cliente(cliente)))
+        http.perform(get("/api/v1/preferencias").with(Sessoes.cliente(cliente)))
                 .andExpect(jsonPath("$[0].destino").value("a@b.test"));
-        http.perform(get("/api/preferencias").param("clienteId", String.valueOf(cliente))
+        http.perform(get("/api/v1/preferencias").param("clienteId", String.valueOf(cliente))
                 .with(Sessoes.cliente(cenario.cliente("Curioso")))).andExpect(jsonPath("$.length()").value(0));
         configurar(cliente, "[{\"fato\": \"ATRASO\", \"canal\": \"EMAIL\", \"destino\": \"a@b.test,c@d.test\"}]")
                 .andExpect(status().isBadRequest());
         configurar(cliente, "[null]").andExpect(status().isBadRequest());
         configurar(cliente, "[{\"fato\": \"ATRASO\", \"canal\": \"WEBHOOK\", \"destino\": \"sem endereço\"}]")
                 .andExpect(status().isBadRequest());
-        http.perform(get("/api/avisos").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.length()").value(0));
-        http.perform(get("/api/avisos").with(Sessoes.operador())).andExpect(status().isOk());
+        http.perform(get("/api/v1/avisos").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.length()").value(0));
+        http.perform(get("/api/v1/avisos").with(Sessoes.operador())).andExpect(status().isOk());
     }
 
     private org.springframework.test.web.servlet.ResultActions configurar(long cliente, String corpo) throws Exception {
-        return http.perform(put("/api/preferencias").with(Sessoes.cliente(cliente)).with(csrf())
+        return http.perform(put("/api/v1/preferencias").with(Sessoes.cliente(cliente)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(corpo));
     }
 

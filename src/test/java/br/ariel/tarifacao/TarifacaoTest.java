@@ -86,10 +86,10 @@ class TarifacaoTest {
 
     @Test
     void apiCadastraPublicaEExporta() throws Exception {
-        http.perform(post("/api/transportadoras").with(Sessoes.operador()).with(csrf())
+        http.perform(post("/api/v1/transportadoras").with(Sessoes.operador()).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"cnpj\":\"11111111000103\",\"nome\":\"API\"}"))
                 .andExpect(status().isCreated());
-        http.perform(post("/api/transportadoras").with(Sessoes.operador()).with(csrf())
+        http.perform(post("/api/v1/transportadoras").with(Sessoes.operador()).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"cnpj\":\"11111111000103\",\"nome\":\"API\"}"))
                 .andExpect(status().isConflict());
         long id = listarTransportadoras.executar().stream().filter(t -> t.nome().equals("API")).findFirst().orElseThrow().id();
@@ -99,14 +99,14 @@ class TarifacaoTest {
                 .andExpect(jsonPath("$.detail").value("falta uma faixa de 100 a 200 kg"));
         criarTabela(id, "0;100;95\\n100;;78").andExpect(status().isCreated());
         long tabela = listarTabelas.executar().stream().filter(t -> t.transportadora().equals("API")).findFirst().orElseThrow().id();
-        http.perform(post("/api/tabelas/{id}/publicacao", tabela).with(Sessoes.cliente(1)).with(csrf()))
+        http.perform(post("/api/v1/tabelas/{id}/publicacao", tabela).with(Sessoes.cliente(1)).with(csrf()))
                 .andExpect(status().isForbidden());
-        http.perform(post("/api/tabelas/{id}/publicacao", tabela).with(Sessoes.operador()).with(csrf()))
+        http.perform(post("/api/v1/tabelas/{id}/publicacao", tabela).with(Sessoes.operador()).with(csrf()))
                 .andExpect(status().isNoContent());
-        http.perform(get("/api/tabelas/{id}/faixas.csv", tabela).with(Sessoes.operador()))
+        http.perform(get("/api/v1/tabelas/{id}/faixas.csv", tabela).with(Sessoes.operador()))
                 .andExpect(content().string("de_kg;ate_kg;valor_kg_centavos\n0;100;95\n100;;78\n"));
-        http.perform(get("/api/tabelas").with(Sessoes.operador())).andExpect(jsonPath("$[0].publicada").exists());
-        http.perform(get("/api/transportadoras").with(Sessoes.operador())).andExpect(status().isOk());
+        http.perform(get("/api/v1/tabelas").with(Sessoes.operador())).andExpect(jsonPath("$[0].publicada").exists());
+        http.perform(get("/api/v1/transportadoras").with(Sessoes.operador())).andExpect(status().isOk());
     }
 
     @Test
@@ -118,7 +118,7 @@ class TarifacaoTest {
 
     private org.springframework.test.web.servlet.ResultActions criarTabela(long transportadora, String faixas)
             throws Exception {
-        return http.perform(post("/api/tabelas").with(Sessoes.operador()).with(csrf())
+        return http.perform(post("/api/v1/tabelas").with(Sessoes.operador()).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("""
                         {"transportadoraId": %d, "ufOrigem": "GO", "ufDestino": "DF", "inicio": "%s",
                          "condicoes": {"freteMinimoCentavos": 9000, "adValoremBp": 30, "grisBp": 15,

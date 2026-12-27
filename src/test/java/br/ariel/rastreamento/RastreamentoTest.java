@@ -94,11 +94,11 @@ class RastreamentoTest {
     void assinaturaErradaDa401SemGravarNada() throws Exception {
         long antes = recebimentos();
         String corpo = corpo(embarque.chaveCte(), 5, "2026-12-24T14:30:00");
-        http.perform(post("/webhooks/ocorrencias/{t}", embarque.transportadoraId()).content(corpo)
+        http.perform(post("/api/v1/webhooks/ocorrencias/{t}", embarque.transportadoraId()).content(corpo)
                 .header("X-Assinatura", "00")).andExpect(status().isUnauthorized());
-        http.perform(post("/webhooks/ocorrencias/{t}", embarque.transportadoraId()).content(corpo))
+        http.perform(post("/api/v1/webhooks/ocorrencias/{t}", embarque.transportadoraId()).content(corpo))
                 .andExpect(status().isUnauthorized());
-        http.perform(post("/webhooks/ocorrencias/{t}", 999_999).content(corpo).header("X-Assinatura", assinar(corpo)))
+        http.perform(post("/api/v1/webhooks/ocorrencias/{t}", 999_999).content(corpo).header("X-Assinatura", assinar(corpo)))
                 .andExpect(status().isUnauthorized());
         assertEquals(antes, recebimentos());
     }
@@ -113,11 +113,11 @@ class RastreamentoTest {
         enviar(corpo(embarque.chaveCte(), 5, "+999999999-12-24T14:30:00")).andExpect(status().isBadRequest());
         enviar("{\"codigo\": 1}").andExpect(status().isBadRequest());
         enviar("x".repeat(20_000)).andExpect(status().is(413));
-        http.perform(get("/api/ocorrencias/revisao").with(Sessoes.operador()))
+        http.perform(get("/api/v1/ocorrencias/revisao").with(Sessoes.operador()))
                 .andExpect(jsonPath("$[?(@.motivo == 'código de ocorrência desconhecido: 77')]").exists())
                 .andExpect(jsonPath("$[?(@.motivo == 'embarque não encontrado para esta transportadora')]").exists())
                 .andExpect(jsonPath("$[?(@.motivo == 'mensagem fora do formato')]").exists());
-        http.perform(get("/api/ocorrencias/revisao").with(Sessoes.cliente(cliente))).andExpect(status().isForbidden());
+        http.perform(get("/api/v1/ocorrencias/revisao").with(Sessoes.cliente(cliente))).andExpect(status().isForbidden());
         linhaDoTempo(cliente).andExpect(jsonPath("$.situacao.emRevisao").value(true));
     }
 
@@ -125,7 +125,7 @@ class RastreamentoTest {
     void transportadoraNaoMexeEmEmbarqueDeOutra() throws Exception {
         long outra = cenario.transportadora("Outra", new Rota("AC", "RO"), 50, 5);
         String corpo = corpo(embarque.chaveCte(), 5, "2026-12-24T14:30:00");
-        http.perform(post("/webhooks/ocorrencias/{t}", outra).content(corpo).header("X-Assinatura", assinar(corpo)))
+        http.perform(post("/api/v1/webhooks/ocorrencias/{t}", outra).content(corpo).header("X-Assinatura", assinar(corpo)))
                 .andExpect(status().isAccepted());
         linhaDoTempo(cliente).andExpect(jsonPath("$.ocorrencias.length()").value(0));
     }
@@ -155,7 +155,7 @@ class RastreamentoTest {
     @Test
     void outroClienteNaoVeALinhaDoTempo() throws Exception {
         linhaDoTempo(cenario.cliente("Curioso")).andExpect(status().isNotFound());
-        http.perform(multipart("/api/transportadoras/{t}/ocoren", 1).file(new MockMultipartFile("arquivo", new byte[0]))
+        http.perform(multipart("/api/v1/transportadoras/{t}/ocoren", 1).file(new MockMultipartFile("arquivo", new byte[0]))
                 .with(Sessoes.cliente(cliente)).with(csrf())).andExpect(status().isForbidden());
     }
 
@@ -197,7 +197,7 @@ class RastreamentoTest {
     }
 
     private ResultActions linhaDoTempo(long clienteId) throws Exception {
-        return http.perform(get("/api/embarques/{id}/linha-do-tempo", embarque.id()).with(Sessoes.cliente(clienteId)));
+        return http.perform(get("/api/v1/embarques/{id}/linha-do-tempo", embarque.id()).with(Sessoes.cliente(clienteId)));
     }
 
     private ResultActions webhook(int codigo, String dataHora) throws Exception {
@@ -205,7 +205,7 @@ class RastreamentoTest {
     }
 
     private ResultActions enviar(String corpo) throws Exception {
-        return http.perform(post("/webhooks/ocorrencias/{t}", embarque.transportadoraId()).content(corpo)
+        return http.perform(post("/api/v1/webhooks/ocorrencias/{t}", embarque.transportadoraId()).content(corpo)
                 .header("X-Assinatura", assinar(corpo)));
     }
 
@@ -227,7 +227,7 @@ class RastreamentoTest {
     }
 
     private ResultActions importar(String conteudo) throws Exception {
-        return http.perform(multipart("/api/transportadoras/{t}/ocoren", embarque.transportadoraId())
+        return http.perform(multipart("/api/v1/transportadoras/{t}/ocoren", embarque.transportadoraId())
                 .file(new MockMultipartFile("arquivo", conteudo.getBytes(UTF_8)))
                 .with(Sessoes.operador()).with(csrf())).andExpect(status().isOk());
     }

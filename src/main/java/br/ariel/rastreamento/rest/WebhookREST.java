@@ -26,7 +26,7 @@ class WebhookREST {
     }
 
     /** 202 para novidade ou item em revisão, 200 para repetição, 401 para assinatura errada. */
-    @PostMapping("/webhooks/ocorrencias/{transportadoraId}")
+    @PostMapping("/api/v1/webhooks/ocorrencias/{transportadoraId}")
     ResponseEntity<Void> receber(@PathVariable long transportadoraId,
                                  @RequestHeader(name = "X-Assinatura", required = false) String assinatura,
                                  InputStream entrada) throws IOException {

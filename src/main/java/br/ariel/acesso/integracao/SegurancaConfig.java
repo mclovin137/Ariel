@@ -20,10 +20,10 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 @EnableMethodSecurity
 class SegurancaConfig {
 
-    static final String LOGIN = "/api/login";
-    private static final String WEBHOOKS = "/webhooks/**";
+    static final String LOGIN = "/api/v1/login";
+    private static final String WEBHOOKS = "/api/v1/webhooks/**";
 
-    /** Saúde e métricas ficam na porta de gestão, que não sai da máquina; o Caddy só repassa /api e /webhooks. */
+    /** Saúde e métricas ficam na porta de gestão, que não sai da máquina; o Caddy só repassa /api. */
     @Bean
     @Order(1)
     SecurityFilterChain gestao(HttpSecurity http) throws Exception {
@@ -36,13 +36,13 @@ class SegurancaConfig {
         return http
                 .authorizeHttpRequests(r -> r
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()   // o erro mantém o próprio status
-                        .requestMatchers(WEBHOOKS, "/api/csrf").permitAll()   // o webhook confere a própria assinatura
+                        .requestMatchers(WEBHOOKS, "/api/v1/csrf").permitAll()   // o webhook confere a própria assinatura
                         .anyRequest().authenticated())
                 .csrf(c -> c.spa().ignoringRequestMatchers(WEBHOOKS))
                 .formLogin(f -> f.loginProcessingUrl(LOGIN)
                         .successHandler((req, res, a) -> res.setStatus(HttpStatus.NO_CONTENT.value()))
                         .failureHandler((req, res, e) -> res.setStatus(HttpStatus.UNAUTHORIZED.value())))
-                .logout(l -> l.logoutUrl("/api/logout")
+                .logout(l -> l.logoutUrl("/api/v1/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .addFilterBefore(new LimiteDeLogin(Clock.systemUTC()), UsernamePasswordAuthenticationFilter.class)
