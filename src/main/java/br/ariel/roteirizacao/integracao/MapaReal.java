@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @ConditionalOnProperty("ariel.mapa.arquivo")
-public class MapaReal implements AutoCloseable {
+class MapaReal implements IMapaReal, AutoCloseable {
 
     private static final String PERFIL = "car";
 
@@ -37,7 +37,7 @@ public class MapaReal implements AutoCloseable {
         graphHopper.importOrLoad();
     }
 
-    /** Vazio quando o mapa não cobre os pontos ou não há caminho. */
+    @Override
     public Optional<Trajeto> entre(Cidade origem, Cidade destino) {
         var resposta = graphHopper.route(new GHRequest(origem.latitude(), origem.longitude(), destino.latitude(),
                 destino.longitude()).setProfile(PERFIL));

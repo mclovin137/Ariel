@@ -1,7 +1,7 @@
 package br.ariel.contratacao.actor;
 
 import br.ariel.acesso.integracao.Identidade;
-import br.ariel.contratacao.dao.CotacaoDAO;
+import br.ariel.contratacao.dao.ICotacaoDAO;
 import br.ariel.contratacao.dominio.Cotacao;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,10 +11,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class AcharCotacaoActor {
 
-    private final CotacaoDAO cotacoes;
+    private final ICotacaoDAO cotacoes;
     private final Identidade identidade;
 
-    AcharCotacaoActor(CotacaoDAO cotacoes, Identidade identidade) {
+    AcharCotacaoActor(ICotacaoDAO cotacoes, Identidade identidade) {
         this.cotacoes = cotacoes;
         this.identidade = identidade;
     }

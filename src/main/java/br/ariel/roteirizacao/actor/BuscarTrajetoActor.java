@@ -3,7 +3,7 @@ package br.ariel.roteirizacao.actor;
 import br.ariel.roteirizacao.builder.RotaBuilder;
 import br.ariel.roteirizacao.dominio.Malha;
 import br.ariel.roteirizacao.dto.TrajetoDTO;
-import br.ariel.roteirizacao.integracao.MapaReal;
+import br.ariel.roteirizacao.integracao.IMapaReal;
 import java.util.Optional;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -13,10 +13,10 @@ import org.springframework.stereotype.Component;
 public class BuscarTrajetoActor {
 
     private final Malha malha;
-    private final ObjectProvider<MapaReal> mapa;
+    private final ObjectProvider<IMapaReal> mapa;
     private final RotaBuilder builder;
 
-    BuscarTrajetoActor(Malha malha, ObjectProvider<MapaReal> mapa, RotaBuilder builder) {
+    BuscarTrajetoActor(Malha malha, ObjectProvider<IMapaReal> mapa, RotaBuilder builder) {
         this.malha = malha;
         this.mapa = mapa;
         this.builder = builder;

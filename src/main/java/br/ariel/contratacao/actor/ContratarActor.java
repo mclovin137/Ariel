@@ -3,7 +3,7 @@ package br.ariel.contratacao.actor;
 import br.ariel.acesso.actor.BuscarClienteActor;
 import br.ariel.acesso.integracao.Identidade;
 import br.ariel.contratacao.builder.EmbarqueBuilder;
-import br.ariel.contratacao.dao.EmbarqueDAO;
+import br.ariel.contratacao.dao.IEmbarqueDAO;
 import br.ariel.contratacao.dominio.Cotacao;
 import br.ariel.contratacao.dominio.DiasUteis;
 import br.ariel.contratacao.dominio.Embarque;
@@ -11,7 +11,7 @@ import br.ariel.contratacao.dominio.EmbarqueCriado;
 import br.ariel.contratacao.dominio.NotaFiscal;
 import br.ariel.contratacao.dto.EmbarqueDTO;
 import br.ariel.contratacao.dto.NovaContratacaoDTO;
-import br.ariel.contratacao.integracao.EmissorCte;
+import br.ariel.contratacao.integracao.IEmissorCte;
 import br.ariel.contratacao.service.ContratacaoService;
 import br.ariel.tarifacao.actor.BuscarTransportadoraActor;
 import br.ariel.tarifacao.dominio.Calendario;
@@ -30,15 +30,15 @@ public class ContratarActor {
     private final AcharCotacaoActor cotacoes;
     private final ContratacaoService service;
     private final EmbarqueBuilder builder;
-    private final EmbarqueDAO embarques;
-    private final EmissorCte emissor;
+    private final IEmbarqueDAO embarques;
+    private final IEmissorCte emissor;
     private final BuscarTransportadoraActor transportadoras;
     private final BuscarClienteActor clientes;
     private final Identidade identidade;
     private final ApplicationEventPublisher eventos;
 
-    ContratarActor(AcharCotacaoActor cotacoes, ContratacaoService service, EmbarqueBuilder builder, EmbarqueDAO embarques,
-                   EmissorCte emissor, BuscarTransportadoraActor transportadoras, BuscarClienteActor clientes,
+    ContratarActor(AcharCotacaoActor cotacoes, ContratacaoService service, EmbarqueBuilder builder, IEmbarqueDAO embarques,
+                   IEmissorCte emissor, BuscarTransportadoraActor transportadoras, BuscarClienteActor clientes,
                    Identidade identidade, ApplicationEventPublisher eventos) {
         this.cotacoes = cotacoes;
         this.service = service;

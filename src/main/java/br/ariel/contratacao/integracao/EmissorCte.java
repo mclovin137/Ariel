@@ -61,7 +61,7 @@ import org.xml.sax.SAXException;
  * certificado gerado na subida e sem valor fiscal.
  */
 @Component
-public class EmissorCte {
+class EmissorCte implements IEmissorCte {
 
     private static final String NS = "http://www.portalfiscal.inf.br/cte";
     private static final String SEM_VALOR = "CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL";
@@ -104,6 +104,7 @@ public class EmissorCte {
         return Objects.requireNonNull(EmissorCte.class.getResourceAsStream("/xsd/cte-4.00/" + arquivo), arquivo);
     }
 
+    @Override
     public CteAutorizado emitir(DadosDoCte d) {
         int codigo = sorteio.nextInt(100_000_000);
         var chave = ChaveCte.gerar(d.origem().codigo, YearMonth.from(d.emissao()), d.transportadora().cnpj(), SERIE,

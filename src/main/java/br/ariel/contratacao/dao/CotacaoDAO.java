@@ -16,7 +16,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 @Repository
-public class CotacaoDAO {
+class CotacaoDAO implements ICotacaoDAO {
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -26,6 +26,7 @@ public class CotacaoDAO {
         this.json = json;
     }
 
+    @Override
     public void salvar(Cotacao c) {
         jdbc.sql("""
                 insert into contratacao.cotacao (id, cliente_id, uf_origem, uf_destino, carga, opcoes, sem_resposta,
@@ -37,6 +38,7 @@ public class CotacaoDAO {
                         OffsetDateTime.ofInstant(c.criadaEm(), ZoneOffset.UTC)).update();
     }
 
+    @Override
     public Optional<Cotacao> buscar(UUID id) {
         return jdbc.sql("select * from contratacao.cotacao where id = ?").param(id).query(this::ler).optional();
     }

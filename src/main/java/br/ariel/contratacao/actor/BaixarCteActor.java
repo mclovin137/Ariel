@@ -1,6 +1,6 @@
 package br.ariel.contratacao.actor;
 
-import br.ariel.contratacao.dao.EmbarqueDAO;
+import br.ariel.contratacao.dao.IEmbarqueDAO;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
@@ -8,9 +8,9 @@ import org.springframework.stereotype.Component;
 public class BaixarCteActor {
 
     private final AcharEmbarqueActor achar;
-    private final EmbarqueDAO embarques;
+    private final IEmbarqueDAO embarques;
 
-    BaixarCteActor(AcharEmbarqueActor achar, EmbarqueDAO embarques) {
+    BaixarCteActor(AcharEmbarqueActor achar, IEmbarqueDAO embarques) {
         this.achar = achar;
         this.embarques = embarques;
     }

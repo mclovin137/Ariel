@@ -14,7 +14,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class EmbarqueDAO {
+class EmbarqueDAO implements IEmbarqueDAO {
 
     private static final String EMBARQUE = """
             select id, cotacao_id, cliente_id, transportadora_id, total total_centavos, previsao, justificativa,
@@ -30,7 +30,7 @@ public class EmbarqueDAO {
         this.jdbc = jdbc;
     }
 
-    /** Entregas no prazo por transportadora, em pontos-base. */
+    @Override
     public Map<Long, Integer> desempenho() {
         var porTransportadora = new HashMap<Long, Integer>();
         jdbc.sql("""
@@ -43,10 +43,12 @@ public class EmbarqueDAO {
         return porTransportadora;
     }
 
+    @Override
     public long proximoNumeroCte() {
         return jdbc.sql("select nextval('contratacao.numero_cte')").query(Long.class).single();
     }
 
+    @Override
     public long criar(Cotacao c, Cotacao.Opcao opcao, LocalDate previsao, String justificativa,
                        CteAutorizado cte) {
         try {
@@ -61,6 +63,7 @@ public class EmbarqueDAO {
         }
     }
 
+    @Override
     public void vincularNota(long embarqueId, NotaFiscal n) {
         try {
             jdbc.sql("insert into contratacao.embarque_nota (embarque_id, cnpj_emissor, serie, numero) values (?, ?, ?, ?)")
@@ -70,14 +73,17 @@ public class EmbarqueDAO {
         }
     }
 
+    @Override
     public Optional<Embarque> buscar(long id) {
         return jdbc.sql(EMBARQUE + " where id = ?").param(id).query(Embarque.class).optional();
     }
 
+    @Override
     public Optional<Embarque> porChave(String chaveCte) {
         return jdbc.sql(EMBARQUE + " where chave_cte = ?").param(chaveCte).query(Embarque.class).optional();
     }
 
+    @Override
     public Optional<Embarque> porNota(NotaFiscal n) {
         return jdbc.sql(EMBARQUE + """
                  where id = (select embarque_id from contratacao.embarque_nota
@@ -85,7 +91,7 @@ public class EmbarqueDAO {
                 .params(n.cnpjEmissor(), n.serie(), n.numero()).query(Embarque.class).optional();
     }
 
-    /** Número da nota em qualquer série e emissor; {@code clienteId} nulo procura em todos. */
+    @Override
     public List<Embarque> porNumeroDaNota(long numero, Long clienteId, int limite) {
         return jdbc.sql(EMBARQUE + """
                  where id in (select embarque_id from contratacao.embarque_nota where numero = :n)
@@ -93,17 +99,19 @@ public class EmbarqueDAO {
                 .param("n", numero).param("c", clienteId).param("l", limite).query(Embarque.class).list();
     }
 
-    /** {@code clienteId} nulo lista todos. */
+    @Override
     public List<Embarque> listar(Long clienteId, int limite) {
         return jdbc.sql(EMBARQUE + " where cast(:c as bigint) is null or cliente_id = :c order by id desc limit :l")
                 .param("c", clienteId).param("l", limite).query(Embarque.class).list();
     }
 
+    @Override
     public String xml(long embarqueId) {
         return jdbc.sql("select xml_cte from contratacao.embarque where id = ?").param(embarqueId)
                 .query(String.class).single();
     }
 
+    @Override
     public void registrarDesfecho(long embarqueId, boolean noPrazo) {
         jdbc.sql("update contratacao.embarque set no_prazo = ? where id = ?").params(noPrazo, embarqueId).update();
     }

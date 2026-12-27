@@ -1,6 +1,6 @@
 package br.ariel.contratacao.actor;
 
-import br.ariel.contratacao.dao.EmbarqueDAO;
+import br.ariel.contratacao.dao.IEmbarqueDAO;
 import br.ariel.contratacao.dominio.Embarque;
 import br.ariel.contratacao.dominio.NotaFiscal;
 import java.util.Optional;
@@ -10,9 +10,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class LocalizarEmbarqueActor {
 
-    private final EmbarqueDAO embarques;
+    private final IEmbarqueDAO embarques;
 
-    LocalizarEmbarqueActor(EmbarqueDAO embarques) {
+    LocalizarEmbarqueActor(IEmbarqueDAO embarques) {
         this.embarques = embarques;
     }
 

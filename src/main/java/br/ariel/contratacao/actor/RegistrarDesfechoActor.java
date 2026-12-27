@@ -1,15 +1,15 @@
 package br.ariel.contratacao.actor;
 
-import br.ariel.contratacao.dao.EmbarqueDAO;
+import br.ariel.contratacao.dao.IEmbarqueDAO;
 import org.springframework.stereotype.Component;
 
 /** Alimenta o desempenho usado no ranking. */
 @Component
 public class RegistrarDesfechoActor {
 
-    private final EmbarqueDAO embarques;
+    private final IEmbarqueDAO embarques;
 
-    RegistrarDesfechoActor(EmbarqueDAO embarques) {
+    RegistrarDesfechoActor(IEmbarqueDAO embarques) {
         this.embarques = embarques;
     }
 

@@ -1,7 +1,7 @@
 package br.ariel.contratacao.actor;
 
 import br.ariel.acesso.integracao.Identidade;
-import br.ariel.contratacao.dao.EmbarqueDAO;
+import br.ariel.contratacao.dao.IEmbarqueDAO;
 import br.ariel.contratacao.dominio.Embarque;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -10,10 +10,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class AcharEmbarqueActor {
 
-    private final EmbarqueDAO embarques;
+    private final IEmbarqueDAO embarques;
     private final Identidade identidade;
 
-    AcharEmbarqueActor(EmbarqueDAO embarques, Identidade identidade) {
+    AcharEmbarqueActor(IEmbarqueDAO embarques, Identidade identidade) {
         this.embarques = embarques;
         this.identidade = identidade;
     }

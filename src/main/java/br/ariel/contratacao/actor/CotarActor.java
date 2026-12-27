@@ -4,8 +4,8 @@ import br.ariel.acesso.actor.BuscarClienteActor;
 import br.ariel.acesso.dominio.Papel;
 import br.ariel.acesso.integracao.Identidade;
 import br.ariel.contratacao.builder.CotacaoBuilder;
-import br.ariel.contratacao.dao.CotacaoDAO;
-import br.ariel.contratacao.dao.EmbarqueDAO;
+import br.ariel.contratacao.dao.ICotacaoDAO;
+import br.ariel.contratacao.dao.IEmbarqueDAO;
 import br.ariel.contratacao.dominio.Cotacao;
 import br.ariel.contratacao.dominio.PedidoDeOferta;
 import br.ariel.contratacao.dominio.Ranking;
@@ -38,15 +38,15 @@ public class CotarActor {
     private final TabelasProprias proprias;
     private final ApisExternas externas;
     private final ConsultaParalela consulta;
-    private final CotacaoDAO cotacoes;
-    private final EmbarqueDAO embarques;
+    private final ICotacaoDAO cotacoes;
+    private final IEmbarqueDAO embarques;
     private final CotacaoBuilder builder;
     private final BuscarClienteActor clientes;
     private final Identidade identidade;
     private final MeterRegistry metricas;
 
-    CotarActor(TabelasProprias proprias, ApisExternas externas, ConsultaParalela consulta, CotacaoDAO cotacoes,
-               EmbarqueDAO embarques, CotacaoBuilder builder, BuscarClienteActor clientes, Identidade identidade,
+    CotarActor(TabelasProprias proprias, ApisExternas externas, ConsultaParalela consulta, ICotacaoDAO cotacoes,
+               IEmbarqueDAO embarques, CotacaoBuilder builder, BuscarClienteActor clientes, Identidade identidade,
                MeterRegistry metricas) {
         this.proprias = proprias;
         this.externas = externas;
