@@ -1,7 +1,7 @@
 package br.ariel.tarifacao.actor;
 
 import br.ariel.tarifacao.builder.TabelaBuilder;
-import br.ariel.tarifacao.dao.TabelaFreteDAO;
+import br.ariel.tarifacao.dao.ITabelaFreteDAO;
 import br.ariel.tarifacao.dto.ResumoDaTabelaDTO;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -11,10 +11,10 @@ public class ListarTabelasActor {
 
     private static final int LIMITE = 500;
 
-    private final TabelaFreteDAO tabelas;
+    private final ITabelaFreteDAO tabelas;
     private final TabelaBuilder builder;
 
-    ListarTabelasActor(TabelaFreteDAO tabelas, TabelaBuilder builder) {
+    ListarTabelasActor(ITabelaFreteDAO tabelas, TabelaBuilder builder) {
         this.tabelas = tabelas;
         this.builder = builder;
     }

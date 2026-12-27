@@ -1,14 +1,14 @@
 package br.ariel.acesso.actor;
 
-import br.ariel.acesso.dao.ClienteDAO;
+import br.ariel.acesso.dao.IClienteDAO;
 import org.springframework.stereotype.Component;
 
 @Component
 public class CriarClienteActor {
 
-    private final ClienteDAO clientes;
+    private final IClienteDAO clientes;
 
-    CriarClienteActor(ClienteDAO clientes) {
+    CriarClienteActor(IClienteDAO clientes) {
         this.clientes = clientes;
     }
 

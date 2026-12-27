@@ -2,8 +2,8 @@ package br.ariel.tarifacao.actor;
 
 import br.ariel.tarifacao.builder.FaixasCsvBuilder;
 import br.ariel.tarifacao.builder.TabelaBuilder;
-import br.ariel.tarifacao.dao.TabelaFreteDAO;
-import br.ariel.tarifacao.dao.TransportadoraDAO;
+import br.ariel.tarifacao.dao.ITabelaFreteDAO;
+import br.ariel.tarifacao.dao.ITransportadoraDAO;
 import br.ariel.tarifacao.dominio.Condicoes;
 import br.ariel.tarifacao.dominio.FaixasPeso;
 import br.ariel.tarifacao.dominio.Rota;
@@ -15,11 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class CriarRascunhoActor {
 
-    private final TabelaFreteDAO tabelas;
-    private final TransportadoraDAO transportadoras;
+    private final ITabelaFreteDAO tabelas;
+    private final ITransportadoraDAO transportadoras;
     private final TabelaBuilder builder;
 
-    CriarRascunhoActor(TabelaFreteDAO tabelas, TransportadoraDAO transportadoras, TabelaBuilder builder) {
+    CriarRascunhoActor(ITabelaFreteDAO tabelas, ITransportadoraDAO transportadoras, TabelaBuilder builder) {
         this.tabelas = tabelas;
         this.transportadoras = transportadoras;
         this.builder = builder;

@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class TabelaFreteDAO {
+class TabelaFreteDAO implements ITabelaFreteDAO {
 
     private record Linha(Transportadora transportadora, long id, int versao, long minimo, int adValorem, int gris,
                          long pedagio, long tde, int prazo, FaixaPeso faixa) {
@@ -40,6 +40,7 @@ public class TabelaFreteDAO {
         this.jdbc = jdbc;
     }
 
+    @Override
     public List<ResumoDaTabela> resumos(int limite) {
         return jdbc.sql("""
                 select t.id, r.nome transportadora, t.uf_origem, t.uf_destino, t.versao, lower(t.vigencia) inicio,
@@ -49,11 +50,13 @@ public class TabelaFreteDAO {
                 .query(ResumoDaTabela.class).list();
     }
 
+    @Override
     public Optional<TabelaFrete> porId(long id) {
         return montar(jdbc.sql(TABELAS_COM_FAIXAS + " where t.id = ? order by t.id, f.peso").param(id)
                 .query(TabelaFreteDAO::linha).list()).stream().map(TabelaVigente::tabela).findFirst();
     }
 
+    @Override
     public List<TabelaVigente> vigentes(Rota rota, LocalDate dia) {
         return montar(jdbc.sql(TABELAS_COM_FAIXAS + """
                  where t.publicada and t.uf_origem = ? and t.uf_destino = ? and t.vigencia @> ?::date
@@ -61,6 +64,7 @@ public class TabelaFreteDAO {
                 .params(rota.ufOrigem(), rota.ufDestino(), dia).query(TabelaFreteDAO::linha).list());
     }
 
+    @Override
     public long criar(long transportadoraId, Rota rota, LocalDate inicio, TabelaFrete c) {
         long id = jdbc.sql("""
                 insert into tarifacao.tabela_frete (transportadora_id, uf_origem, uf_destino, versao, vigencia,
@@ -81,6 +85,7 @@ public class TabelaFreteDAO {
         return id;
     }
 
+    @Override
     public Optional<Rascunho> travarRascunho(long id) {
         return jdbc.sql("""
                 select id, transportadora_id, uf_origem, uf_destino, versao, lower(vigencia) inicio
@@ -90,7 +95,7 @@ public class TabelaFreteDAO {
                         rs.getObject("inicio", LocalDate.class))).optional();
     }
 
-    /** Inícios das versões publicadas da mesma rota que ainda valem no início do rascunho ou depois dele. */
+    @Override
     public List<LocalDate> publicadasAPartirDe(Rascunho r) {
         return jdbc.sql("""
                 select lower(vigencia) from tarifacao.tabela_frete
@@ -100,6 +105,7 @@ public class TabelaFreteDAO {
                 .query(LocalDate.class).list();
     }
 
+    @Override
     public void encerrarAnterior(Rascunho r) {
         jdbc.sql("""
                 update tarifacao.tabela_frete set vigencia = daterange(lower(vigencia), ?)
@@ -108,6 +114,7 @@ public class TabelaFreteDAO {
                 .update();
     }
 
+    @Override
     public void marcarPublicada(long id) {
         jdbc.sql("update tarifacao.tabela_frete set publicada = true where id = ?").param(id).update();
     }

@@ -1,6 +1,6 @@
 package br.ariel.tarifacao.actor;
 
-import br.ariel.tarifacao.dao.TransportadoraDAO;
+import br.ariel.tarifacao.dao.ITransportadoraDAO;
 import br.ariel.tarifacao.dominio.Transportadora;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -8,9 +8,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class BuscarTransportadoraActor {
 
-    private final TransportadoraDAO transportadoras;
+    private final ITransportadoraDAO transportadoras;
 
-    BuscarTransportadoraActor(TransportadoraDAO transportadoras) {
+    BuscarTransportadoraActor(ITransportadoraDAO transportadoras) {
         this.transportadoras = transportadoras;
     }
 

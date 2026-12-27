@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class TransportadoraDAO {
+class TransportadoraDAO implements ITransportadoraDAO {
 
     private final JdbcClient jdbc;
 
@@ -16,22 +16,25 @@ public class TransportadoraDAO {
         this.jdbc = jdbc;
     }
 
+    @Override
     public List<Transportadora> listar(int limite) {
         return jdbc.sql("select id, cnpj, nome from tarifacao.transportadora order by nome limit ?").param(limite)
                 .query(Transportadora.class).list();
     }
 
+    @Override
     public Optional<Transportadora> buscar(long id) {
         return jdbc.sql("select id, cnpj, nome from tarifacao.transportadora where id = ?").param(id)
                 .query(Transportadora.class).optional();
     }
 
-    /** Falso se não existe. A trava põe em fila as mudanças de tabela da mesma transportadora. */
+    @Override
     public boolean travar(long id) {
         return jdbc.sql("select id from tarifacao.transportadora where id = ? for update").param(id).query(Long.class)
                 .optional().isPresent();
     }
 
+    @Override
     public long criar(String cnpj, String nome) {
         try {
             return jdbc.sql("insert into tarifacao.transportadora (cnpj, nome) values (?, ?) returning id").params(cnpj, nome)

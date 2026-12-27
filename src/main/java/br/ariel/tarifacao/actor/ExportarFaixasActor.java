@@ -1,16 +1,16 @@
 package br.ariel.tarifacao.actor;
 
 import br.ariel.tarifacao.builder.FaixasCsvBuilder;
-import br.ariel.tarifacao.dao.TabelaFreteDAO;
+import br.ariel.tarifacao.dao.ITabelaFreteDAO;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ExportarFaixasActor {
 
-    private final TabelaFreteDAO tabelas;
+    private final ITabelaFreteDAO tabelas;
 
-    ExportarFaixasActor(TabelaFreteDAO tabelas) {
+    ExportarFaixasActor(ITabelaFreteDAO tabelas) {
         this.tabelas = tabelas;
     }
 

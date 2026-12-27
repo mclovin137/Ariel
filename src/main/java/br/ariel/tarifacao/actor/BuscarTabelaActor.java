@@ -1,6 +1,6 @@
 package br.ariel.tarifacao.actor;
 
-import br.ariel.tarifacao.dao.TabelaFreteDAO;
+import br.ariel.tarifacao.dao.ITabelaFreteDAO;
 import br.ariel.tarifacao.dominio.TabelaFrete;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -9,9 +9,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class BuscarTabelaActor {
 
-    private final TabelaFreteDAO tabelas;
+    private final ITabelaFreteDAO tabelas;
 
-    BuscarTabelaActor(TabelaFreteDAO tabelas) {
+    BuscarTabelaActor(ITabelaFreteDAO tabelas) {
         this.tabelas = tabelas;
     }
 

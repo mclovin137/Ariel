@@ -1,6 +1,6 @@
 package br.ariel.tarifacao.actor;
 
-import br.ariel.tarifacao.dao.TabelaFreteDAO;
+import br.ariel.tarifacao.dao.ITabelaFreteDAO;
 import br.ariel.tarifacao.dominio.Rota;
 import br.ariel.tarifacao.dominio.TabelaVigente;
 import java.time.LocalDate;
@@ -11,9 +11,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class BuscarVigentesActor {
 
-    private final TabelaFreteDAO tabelas;
+    private final ITabelaFreteDAO tabelas;
 
-    BuscarVigentesActor(TabelaFreteDAO tabelas) {
+    BuscarVigentesActor(ITabelaFreteDAO tabelas) {
         this.tabelas = tabelas;
     }
 

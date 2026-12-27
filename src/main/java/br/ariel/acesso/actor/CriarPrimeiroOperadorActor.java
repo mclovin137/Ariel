@@ -1,6 +1,6 @@
 package br.ariel.acesso.actor;
 
-import br.ariel.acesso.dao.ContaDAO;
+import br.ariel.acesso.dao.IContaDAO;
 import br.ariel.acesso.dominio.Papel;
 import org.springframework.stereotype.Component;
 
@@ -8,10 +8,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class CriarPrimeiroOperadorActor {
 
-    private final ContaDAO contas;
+    private final IContaDAO contas;
     private final CriarUsuarioActor criar;
 
-    CriarPrimeiroOperadorActor(ContaDAO contas, CriarUsuarioActor criar) {
+    CriarPrimeiroOperadorActor(IContaDAO contas, CriarUsuarioActor criar) {
         this.contas = contas;
         this.criar = criar;
     }
