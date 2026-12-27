@@ -1,0 +1,14 @@
+{
+  "versao": 1,
+  "java": ["src/main/java"],
+  "migracoes": ["src/main/resources/db/migration"],
+  "openapi": ["docs/api/openapi.json"],
+  "pastas_livres": ["comum"],
+  "excecoes": [
+    {"regra": "BE-08", "alvo": "NotificacaoREST.preferencias", "motivo": "a gravação substitui a lista inteira e recusa mais de 20 por cliente (ConfigurarPreferenciasActor)"},
+    {"regra": "BE-08", "alvo": "CotacaoREST.conferir", "motivo": "uma linha por opção de uma única cotação, lida de um só registro; não percorre tabela"},
+    {"regra": "BE-08", "alvo": "RotasREST.cidades", "motivo": "malha didática fixa de 14 cidades, lida do CSV embarcado no jar; não vem do banco"},
+    {"regra": "BE-08", "alvo": "RotasREST.comparar", "motivo": "uma linha por algoritmo de busca do enum Algoritmo, hoje seis; não vem do banco"},
+    {"regra": "BE-09", "alvo": "faixa_peso.tabela_id", "motivo": "o índice GiST da restrição faixas_sem_sobreposicao começa por tabela_id e atende a junção e o cascade; o verificador só reconhece create index"}
+  ]
+}

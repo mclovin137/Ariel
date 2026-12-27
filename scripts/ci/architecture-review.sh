@@ -23,7 +23,7 @@ if java service | xargs grep -nE '^import (static )?(jakarta\.servlet|java\.sql|
   echo "service não conhece HTTP, banco nem fila" >&2; falhas=1
 fi
 if git ls-files -co --exclude-standard 'src/main/java/br/ariel/*.java' \
-  | grep -vE '^src/main/java/br/ariel/(ArielApplication|comum/ErrosHttp)\.java$|^src/main/java/br/ariel/[a-z]+/(package-info|(rest|rotina|actor|service|builder|dao|dto|dominio|integracao)/[A-Za-z-]+)\.java$'; then
+  | grep -vE '^src/main/java/br/ariel/(ArielApplication|comum/(ErrosHttp|OpenApiConfig))\.java$|^src/main/java/br/ariel/[a-z]+/(package-info|(rest|rotina|actor|service|builder|dao|dto|dominio|integracao)/[A-Za-z-]+)\.java$'; then
   echo "classe fora das camadas do ADR 007" >&2; falhas=1
 fi
 if git grep --untracked -nE '\bbr\.ariel\.[a-z]+\.' -- 'src/main/java/*.java' | grep -vE ':(import|package) '; then

@@ -2,6 +2,7 @@ package br.ariel.acesso.integracao;
 
 import jakarta.servlet.DispatcherType;
 import java.time.Clock;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,6 +29,15 @@ class SegurancaConfig {
     @Order(1)
     SecurityFilterChain gestao(HttpSecurity http) throws Exception {
         return http.securityMatcher(EndpointRequest.toAnyEndpoint())
+                .authorizeHttpRequests(r -> r.anyRequest().permitAll()).build();
+    }
+
+    /** Só existe com a documentação ligada, que é coisa de desenvolvimento. */
+    @Bean
+    @Order(2)
+    @ConditionalOnBooleanProperty("springdoc.api-docs.enabled")
+    SecurityFilterChain documentacao(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
                 .authorizeHttpRequests(r -> r.anyRequest().permitAll()).build();
     }
 

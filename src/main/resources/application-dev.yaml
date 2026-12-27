@@ -1,0 +1,4 @@
+# mvn spring-boot:run -Dspring-boot.run.profiles=dev ; a tela fica em http://localhost:8080/swagger-ui.html
+springdoc:
+  api-docs.enabled: true
+  swagger-ui.enabled: true

@@ -107,6 +107,7 @@ jobs:
         run: |
           test -x scripts/ci/architecture-review.sh
           scripts/ci/architecture-review.sh
+          python3 -I scripts/ci/verificar-padroes.py
 
   sistema:
     uses: ./.github/workflows/sistema.yml

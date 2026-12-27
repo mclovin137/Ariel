@@ -8,6 +8,9 @@ import br.ariel.contratacao.actor.ContratarActor;
 import br.ariel.contratacao.actor.ListarEmbarquesActor;
 import br.ariel.contratacao.dto.EmbarqueDTO;
 import br.ariel.contratacao.dto.NovaContratacaoDTO;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -66,6 +69,8 @@ class EmbarqueREST {
     }
 
     @GetMapping("/{id}/cte.xml")
+    @ApiResponse(responseCode = "200", content = @Content(mediaType = MediaType.APPLICATION_XML_VALUE,
+            schema = @Schema(type = "string")))
     ResponseEntity<String> cte(@PathVariable long id) {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_XML)
                 .body(baixarCte.executar(id).orElseThrow(EmbarqueREST::naoEncontrado));

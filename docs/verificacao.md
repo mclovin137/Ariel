@@ -11,6 +11,9 @@ Pré-requisitos: JDK 21, Maven, Node 22, Python 3, PostgreSQL 16 com `psql` e Ra
 | `OPERADOR_SENHA=... scripts/contrato.py http://127.0.0.1:8080`, com o sistema no ar | Status e formato do JSON que o front e a Pórcia leem, em `tests/contrato/casos.json` | Cadastra um cliente, uma transportadora e um embarque sintéticos |
 | `k6 run carga/cotacao.js` | Meta de 500 cotações por segundo | Depende da máquina |
 | `scripts/ci/architecture-review.sh` | Direção das dependências entre módulos e camadas, com violação plantada; SQL só em `dao` | Só analisa `import` e texto |
+| `python3 -I scripts/ci/verificar-padroes.py` | Contrato de back-end: camadas, nomes, interfaces, rotas, OpenAPI, páginas e índices de chave estrangeira | Lê o texto; os esquemas do OpenAPI são conferidos por `OpenApiTest` |
+| `mvn test -Dtest=OpenApiTest -Dopenapi.gravar=true` | Grava `docs/api/openapi.json` a partir do código | Revise a diferença antes do commit |
+| `mvn spring-boot:run -Dspring-boot.run.profiles=dev` | Swagger em `http://localhost:8080/swagger-ui.html` | Só em desenvolvimento |
 | `scripts/ci/sintaxe.sh` | Sintaxe de scripts e configurações | — |
 | `gitleaks dir --redact .` | Segredos no diretório | Não olha o histórico |
 

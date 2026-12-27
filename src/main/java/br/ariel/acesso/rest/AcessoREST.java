@@ -10,6 +10,7 @@ import br.ariel.acesso.dto.EuDTO;
 import br.ariel.acesso.dto.NovoClienteDTO;
 import br.ariel.acesso.dto.NovoUsuarioDTO;
 import br.ariel.comum.dto.PaginaDTO;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -42,7 +43,7 @@ class AcessoREST {
     /** Ler o token faz o Spring gravar o cookie que o front devolve em cada escrita. */
     @GetMapping("/csrf")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void csrf(CsrfToken token) {
+    void csrf(@Parameter(hidden = true) CsrfToken token) {
         token.getToken();
     }
 

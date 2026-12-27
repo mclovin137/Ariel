@@ -63,6 +63,14 @@ class AcessoTest {
     }
 
     @Test
+    void documentacaoAoVivoFicaDesligadaForaDoDesenvolvimento() throws Exception {
+        for (String caminho : java.util.List.of("/v3/api-docs", "/swagger-ui.html", "/swagger-ui/index.html")) {
+            http.perform(get(caminho)).andExpect(status().isUnauthorized());
+            http.perform(get(caminho).with(Sessoes.operador())).andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
     void operadorCadastraEClienteNao() throws Exception {
         String novo = "{\"cnpj\": \"12ABC34501DE35\", \"nome\": \"Loja Miranda\"}";
         http.perform(post("/api/v1/clientes").with(Sessoes.operador()).with(csrf())

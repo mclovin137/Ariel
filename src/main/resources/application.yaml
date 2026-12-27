@@ -45,5 +45,10 @@ management:
   health.mail.enabled: false
   health.rabbit.enabled: false   # sem broker os avisos esperam no banco; a API continua de pé
   metrics.distribution.percentiles-histogram.http.server.requests: true
+# O contrato fica em docs/api/openapi.json. A página e o JSON ao vivo só ligam no perfil dev.
+springdoc:
+  api-docs.enabled: false
+  swagger-ui.enabled: false
+  default-produces-media-type: application/json
 ariel:
   fila: ${ARIEL_FILA:rabbit}     # rabbit ou banco (plano B, sem broker)
