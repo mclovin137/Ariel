@@ -1,10 +1,14 @@
 package br.ariel.notificacao.dao;
 
+import br.ariel.comum.dominio.Limite;
+import br.ariel.comum.dominio.Pagina;
 import br.ariel.notificacao.dominio.Aviso;
 import br.ariel.notificacao.dominio.Envio;
+import br.ariel.notificacao.dominio.PosicaoDoEnvio;
 import br.ariel.notificacao.dominio.Preferencia;
 import br.ariel.rastreamento.dominio.EmbarqueMudouDeEstado;
 import java.time.Duration;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,7 +19,7 @@ import org.springframework.stereotype.Repository;
 class EnvioDAO implements IEnvioDAO {
 
     static final int MAX_TENTATIVAS = 5;
-    private static final String COLUNAS = "id, embarque_id, canal, destino, assunto, corpo, estado, tentativas";
+    private static final String COLUNAS = "id, embarque_id, canal, destino, assunto, corpo, estado, tentativas, atualizado_em";
 
     private final JdbcClient jdbc;
 
@@ -69,10 +73,16 @@ class EnvioDAO implements IEnvioDAO {
     }
 
     @Override
-    public List<Envio> doCliente(Long clienteId, int limite) {
-        return jdbc.sql("select " + COLUNAS + """
-                  from notificacao.envio where cast(:c as bigint) is null or cliente_id = :c
-                 order by atualizado_em desc limit :l""").param("c", clienteId).param("l", limite).query(Envio.class).list();
+    public Pagina<Envio> listar(Long clienteId, PosicaoDoEnvio depoisDe, Limite limite) {
+        String sql = "select " + COLUNAS + " from notificacao.envio where true"
+                + (clienteId == null ? "" : " and cliente_id = :cliente")
+                + (depoisDe == null ? "" : " and (atualizado_em, id) < (:em, :id)")
+                + " order by atualizado_em desc, id desc limit :limite";
+        var consulta = jdbc.sql(sql).param("cliente", clienteId).param("limite", limite.comSobra());
+        if (depoisDe != null) {
+            consulta = consulta.param("em", depoisDe.atualizadoEm().atOffset(ZoneOffset.UTC)).param("id", depoisDe.id());
+        }
+        return Pagina.de(consulta.query(Envio.class).list(), limite, Envio::posicao);
     }
 
     @Override

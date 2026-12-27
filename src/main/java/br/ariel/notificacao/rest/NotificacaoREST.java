@@ -1,5 +1,6 @@
 package br.ariel.notificacao.rest;
 
+import br.ariel.comum.dto.PaginaDTO;
 import br.ariel.notificacao.actor.ConfigurarPreferenciasActor;
 import br.ariel.notificacao.actor.ListarAvisosActor;
 import br.ariel.notificacao.actor.ListarPreferenciasActor;
@@ -44,7 +45,8 @@ class NotificacaoREST {
     }
 
     @GetMapping("/avisos")
-    List<AvisoDTO> avisos() {
-        return listarAvisos.executar();
+    PaginaDTO<AvisoDTO> avisos(@RequestParam(required = false) String cursor,
+                               @RequestParam(required = false) Integer limite) {
+        return listarAvisos.executar(cursor, limite);
     }
 }

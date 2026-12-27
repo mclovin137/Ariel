@@ -2,6 +2,9 @@ package br.ariel.notificacao;
 
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -16,6 +19,7 @@ import br.ariel.contratacao.dto.EmbarqueDTO;
 import br.ariel.notificacao.actor.ContarParadosActor;
 import br.ariel.notificacao.builder.AvisoBuilder;
 import br.ariel.notificacao.dominio.Canal;
+import br.ariel.notificacao.dominio.PosicaoDoEnvio;
 import br.ariel.notificacao.dto.PreferenciaDTO;
 import br.ariel.rastreamento.actor.ReceberActor;
 import br.ariel.rastreamento.actor.RegistrarOcorrenciaActor;
@@ -23,6 +27,7 @@ import br.ariel.rastreamento.dominio.CanalDeEntrada;
 import br.ariel.rastreamento.dominio.CodigoOcorrencia;
 import br.ariel.rastreamento.dominio.Ocorrencia;
 import br.ariel.tarifacao.dominio.Rota;
+import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -83,9 +88,27 @@ class NotificacaoTest {
             assertEquals(1, comEmbarque(DESTINOS.webhooks, embarque.chaveCte()).size());
             assertEquals(2, contar(embarque, "ENVIADO"));
         });
-        http.perform(get("/api/v1/avisos").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.length()").value(2));
+        http.perform(get("/api/v1/avisos").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.itens.length()").value(2));
+        String primeira = avisos(cliente, null);
+        String segunda = avisos(cliente, JsonPath.read(primeira, "$.proximo"));
+        assertNotEquals(JsonPath.<String>read(primeira, "$.itens[0].canal"), JsonPath.read(segunda, "$.itens[0].canal"));
+        assertNull(JsonPath.<String>read(segunda, "$.proximo"));
         assertTrue(comEmbarque(DESTINOS.webhooks, embarque.chaveCte()).getFirst().contains("\"fato\":\"ENTREGUE\""));
         assertEquals(2, contar(embarque, null));
+    }
+
+    private String avisos(long cliente, String cursor) throws Exception {
+        var pedido = get("/api/v1/avisos").param("limite", "1").with(Sessoes.cliente(cliente));
+        return http.perform(cursor == null ? pedido : pedido.param("cursor", cursor)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void cursorDeAvisosEstranhoERecusado() {
+        for (String cursor : List.of("x", "2026-12-27T10:00:00Z", "2026-12-27T10:00:00Z_1",
+                "ontem_76acfa0a-4f2a-449e-89b1-0ff45f36bd0b")) {
+            assertThrows(IllegalArgumentException.class, () -> PosicaoDoEnvio.ler(cursor));
+        }
     }
 
     @Test
@@ -142,7 +165,7 @@ class NotificacaoTest {
         configurar(cliente, "[null]").andExpect(status().isBadRequest());
         configurar(cliente, "[{\"fato\": \"ATRASO\", \"canal\": \"WEBHOOK\", \"destino\": \"sem endereço\"}]")
                 .andExpect(status().isBadRequest());
-        http.perform(get("/api/v1/avisos").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.length()").value(0));
+        http.perform(get("/api/v1/avisos").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.itens.length()").value(0));
         http.perform(get("/api/v1/avisos").with(Sessoes.operador())).andExpect(status().isOk());
     }
 

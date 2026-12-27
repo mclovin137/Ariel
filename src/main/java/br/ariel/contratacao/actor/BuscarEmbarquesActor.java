@@ -1,17 +1,19 @@
 package br.ariel.contratacao.actor;
 
 import br.ariel.acesso.integracao.Identidade;
+import br.ariel.comum.builder.PaginaBuilder;
+import br.ariel.comum.dominio.CursorNumerico;
+import br.ariel.comum.dominio.Limite;
+import br.ariel.comum.dominio.Pagina;
+import br.ariel.comum.dto.PaginaDTO;
 import br.ariel.contratacao.builder.EmbarqueBuilder;
 import br.ariel.contratacao.dao.IEmbarqueDAO;
 import br.ariel.contratacao.dto.EmbarqueDTO;
-import java.util.List;
 import org.springframework.stereotype.Component;
 
 /** Só embarques que o usuário pode ver; de outro cliente, a lista vem vazia. */
 @Component
 public class BuscarEmbarquesActor {
-
-    private static final int LIMITE = 20;
 
     private final IEmbarqueDAO embarques;
     private final EmbarqueBuilder builder;
@@ -23,13 +25,15 @@ public class BuscarEmbarquesActor {
         this.identidade = identidade;
     }
 
-    public List<EmbarqueDTO> executar(String chaveCte, Long numeroNota) {
+    public PaginaDTO<EmbarqueDTO> executar(String chaveCte, Long numeroNota, String cursor, Integer limite) {
         if ((chaveCte == null) == (numeroNota == null)) {
             throw new IllegalArgumentException("informe a chave do CT-e ou o número da nota");
         }
         var achados = chaveCte == null
-                ? embarques.porNumeroDaNota(numeroNota, identidade.atual().clienteId(), LIMITE)
-                : embarques.porChave(chaveCte).filter(e -> identidade.podeVer(e.clienteId())).stream().toList();
-        return achados.stream().map(builder::resposta).toList();
+                ? embarques.porNumeroDaNota(numeroNota, identidade.atual().clienteId(), CursorNumerico.ler(cursor),
+                        Limite.de(limite))
+                : new Pagina<>(embarques.porChave(chaveCte).filter(e -> identidade.podeVer(e.clienteId())).stream().toList(),
+                        null);
+        return PaginaBuilder.resposta(achados, builder::resposta);
     }
 }

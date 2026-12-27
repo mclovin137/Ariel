@@ -1,9 +1,10 @@
 package br.ariel.rastreamento.dao;
 
+import br.ariel.comum.dominio.Limite;
+import br.ariel.comum.dominio.Pagina;
 import br.ariel.rastreamento.dominio.CanalDeEntrada;
 import br.ariel.rastreamento.dominio.RecebimentoEmRevisao;
 import br.ariel.rastreamento.dominio.Resultado;
-import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -30,11 +31,13 @@ class RecebimentoDAO implements IRecebimentoDAO {
     }
 
     @Override
-    public List<RecebimentoEmRevisao> emRevisao(int limite) {
-        return jdbc.sql("""
+    public Pagina<RecebimentoEmRevisao> emRevisao(Long depoisDe, Limite limite) {
+        return Pagina.de(jdbc.sql("""
                 select id, canal, transportadora_id, coalesce(motivo, 'processamento não terminou') motivo, conteudo
                   from rastreamento.recebimento
-                 where resultado = 'REVISAO' or (resultado is null and recebido_em < now() - interval '1 minute')
-                 order by id desc limit ?""").param(limite).query(RecebimentoEmRevisao.class).list();
+                 where (resultado = 'REVISAO' or (resultado is null and recebido_em < now() - interval '1 minute'))
+                """ + (depoisDe == null ? "" : " and id < :depois") + " order by id desc limit :limite")
+                .param("depois", depoisDe).param("limite", limite.comSobra()).query(RecebimentoEmRevisao.class).list(),
+                limite, RecebimentoEmRevisao::id);
     }
 }

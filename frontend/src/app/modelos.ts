@@ -14,6 +14,7 @@ export interface Embarque {
 export interface LinhaDoTempo {
   situacao: { estado: string; atraso: boolean; avaria: boolean; emRevisao: boolean };
   ocorrencias: { fato: string; em: string; descricao: string; canal: string; foraDeOrdem: boolean }[];
+  proximo: string | null;
 }
 export interface Transportadora { id: number; cnpj: string; nome: string }
 export interface ResumoTabela {

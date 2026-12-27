@@ -1,11 +1,12 @@
 package br.ariel.contratacao.dao;
 
+import br.ariel.comum.dominio.Limite;
+import br.ariel.comum.dominio.Pagina;
 import br.ariel.contratacao.dominio.Cotacao;
 import br.ariel.contratacao.dominio.CteAutorizado;
 import br.ariel.contratacao.dominio.Embarque;
 import br.ariel.contratacao.dominio.NotaFiscal;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -27,10 +28,10 @@ public interface IEmbarqueDAO {
     Optional<Embarque> porNota(NotaFiscal n);
 
     /** Número da nota em qualquer série e emissor; {@code clienteId} nulo procura em todos. */
-    List<Embarque> porNumeroDaNota(long numero, Long clienteId, int limite);
+    Pagina<Embarque> porNumeroDaNota(long numero, Long clienteId, Long depoisDe, Limite limite);
 
-    /** {@code clienteId} nulo lista todos. */
-    List<Embarque> listar(Long clienteId, int limite);
+    /** Do mais novo para o mais antigo. {@code clienteId} nulo lista todos; {@code depoisDe} é o id do último já visto. */
+    Pagina<Embarque> listar(Long clienteId, Long depoisDe, Limite limite);
 
     String xml(long embarqueId);
 

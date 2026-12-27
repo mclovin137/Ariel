@@ -1,17 +1,18 @@
 package br.ariel.contratacao.actor;
 
 import br.ariel.acesso.integracao.Identidade;
+import br.ariel.comum.builder.PaginaBuilder;
+import br.ariel.comum.dominio.CursorNumerico;
+import br.ariel.comum.dominio.Limite;
+import br.ariel.comum.dto.PaginaDTO;
 import br.ariel.contratacao.builder.EmbarqueBuilder;
 import br.ariel.contratacao.dao.IEmbarqueDAO;
 import br.ariel.contratacao.dto.EmbarqueDTO;
-import java.util.List;
 import org.springframework.stereotype.Component;
 
 /** O cliente vê os dele; o operador, todos. */
 @Component
 public class ListarEmbarquesActor {
-
-    private static final int LIMITE = 200;
 
     private final IEmbarqueDAO embarques;
     private final EmbarqueBuilder builder;
@@ -23,7 +24,8 @@ public class ListarEmbarquesActor {
         this.identidade = identidade;
     }
 
-    public List<EmbarqueDTO> executar() {
-        return embarques.listar(identidade.atual().clienteId(), LIMITE).stream().map(builder::resposta).toList();
+    public PaginaDTO<EmbarqueDTO> executar(String cursor, Integer limite) {
+        return PaginaBuilder.resposta(embarques.listar(identidade.atual().clienteId(), CursorNumerico.ler(cursor),
+                Limite.de(limite)), builder::resposta);
     }
 }

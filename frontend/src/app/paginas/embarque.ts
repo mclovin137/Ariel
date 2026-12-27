@@ -1,10 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { httpResource } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Component, inject, linkedSignal, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { API } from '../api';
 import { Embarque as Dados, LinhaDoTempo, texto } from '../modelos';
 import { Reais } from '../reais';
+import { mensagemDeErro } from '../sessao';
 
 @Component({
   imports: [DatePipe, Reais, RouterLink],
@@ -32,9 +34,13 @@ import { Reais } from '../reais';
       </section>
       <section class="cartao">
         <h2>Linha do tempo</h2>
-        @if (linha.hasValue() && linha.value().ocorrencias.length) {
+        @if (proximo()) {
+          <button class="btn btn--secundario btn--pequeno" type="button" (click)="verAnteriores()">Ver anteriores</button>
+        }
+        @if (erro()) { <p class="aviso-erro" role="alert">{{ erro() }}</p> }
+        @if (ocorrencias().length) {
           <ol class="linha-tempo">
-            @for (o of linha.value().ocorrencias; track $index) {
+            @for (o of ocorrencias(); track $index) {
               <li>
                 <strong>{{ texto(o.fato) }}</strong> {{ o.descricao }}<br />
                 <small>{{ o.em | date: 'dd/MM/yyyy HH:mm' }} · {{ o.canal }}
@@ -53,6 +59,27 @@ export default class Embarque {
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
   protected readonly embarque = httpResource<Dados>(() => `${API}/embarques/${this.id}`);
   protected readonly linha = httpResource<LinhaDoTempo>(() => `${API}/embarques/${this.id}/linha-do-tempo`);
+  protected readonly ocorrencias = linkedSignal(() => (this.linha.hasValue() ? this.linha.value().ocorrencias : []));
+  protected readonly proximo = linkedSignal(() => (this.linha.hasValue() ? this.linha.value().proximo : null));
+  protected readonly erro = signal('');
   protected readonly api = API;
   protected readonly texto = texto;
+  private readonly http = inject(HttpClient);
+
+  protected async verAnteriores(): Promise<void> {
+    const cursor = this.proximo();
+    if (!cursor) return;
+    this.erro.set('');
+    this.proximo.set(null); // esconde o botão enquanto lê, para não pedir a mesma página duas vezes
+    try {
+      const pagina = await firstValueFrom(
+        this.http.get<LinhaDoTempo>(`${API}/embarques/${this.id}/linha-do-tempo`, { params: { cursor } }),
+      );
+      this.ocorrencias.update((vistas) => [...pagina.ocorrencias, ...vistas]);
+      this.proximo.set(pagina.proximo);
+    } catch (e) {
+      this.proximo.set(cursor);
+      this.erro.set(mensagemDeErro(e));
+    }
+  }
 }

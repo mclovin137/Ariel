@@ -3,6 +3,7 @@ package br.ariel.rastreamento;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -20,6 +21,7 @@ import br.ariel.contratacao.dto.EmbarqueDTO;
 import br.ariel.rastreamento.integracao.AssinaturaWebhook;
 import br.ariel.rastreamento.integracao.SegredosWebhook;
 import br.ariel.tarifacao.dominio.Rota;
+import com.jayway.jsonpath.JsonPath;
 import java.time.YearMonth;
 import java.util.HexFormat;
 import java.util.Map;
@@ -114,9 +116,9 @@ class RastreamentoTest {
         enviar("{\"codigo\": 1}").andExpect(status().isBadRequest());
         enviar("x".repeat(20_000)).andExpect(status().is(413));
         http.perform(get("/api/v1/ocorrencias/revisao").with(Sessoes.operador()))
-                .andExpect(jsonPath("$[?(@.motivo == 'código de ocorrência desconhecido: 77')]").exists())
-                .andExpect(jsonPath("$[?(@.motivo == 'embarque não encontrado para esta transportadora')]").exists())
-                .andExpect(jsonPath("$[?(@.motivo == 'mensagem fora do formato')]").exists());
+                .andExpect(jsonPath("$.itens[?(@.motivo == 'código de ocorrência desconhecido: 77')]").exists())
+                .andExpect(jsonPath("$.itens[?(@.motivo == 'embarque não encontrado para esta transportadora')]").exists())
+                .andExpect(jsonPath("$.itens[?(@.motivo == 'mensagem fora do formato')]").exists());
         http.perform(get("/api/v1/ocorrencias/revisao").with(Sessoes.cliente(cliente))).andExpect(status().isForbidden());
         linhaDoTempo(cliente).andExpect(jsonPath("$.situacao.emRevisao").value(true));
     }
@@ -137,8 +139,22 @@ class RastreamentoTest {
                 insert into rastreamento.ocorrencia (embarque_id, chave_cte, codigo, em, descricao, recebimento_id, fora_de_ordem)
                 select embarque_id, chave_cte, 1, em - n * interval '1 minute', '', recebimento_id, true
                   from rastreamento.ocorrencia, generate_series(1, 600) n where embarque_id = ?""").param(embarque.id()).update();
-        linhaDoTempo(cliente).andExpect(jsonPath("$.ocorrencias.length()").value(500))
-                .andExpect(jsonPath("$.ocorrencias[499].fato").value("ENTREGUE"));
+        linhaDoTempo(cliente).andExpect(jsonPath("$.ocorrencias.length()").value(200))
+                .andExpect(jsonPath("$.ocorrencias[199].fato").value("ENTREGUE"));
+
+        // O que ficou fora da primeira página continua alcançável, sem repetir nem pular.
+        var momentos = new java.util.HashSet<String>();
+        int lidos = 0;
+        String cursor = null;
+        do {
+            String corpo = pagina(cursor, 200);
+            var datas = JsonPath.<java.util.List<String>>read(corpo, "$.ocorrencias[*].em");
+            momentos.addAll(datas);
+            lidos += datas.size();
+            cursor = JsonPath.read(corpo, "$.proximo");
+        } while (cursor != null);
+        assertEquals(601, lidos);
+        assertEquals(601, momentos.size());
     }
 
     @Test
@@ -178,6 +194,25 @@ class RastreamentoTest {
             assertEquals(1, novas);
         }
         linhaDoTempo(cliente).andExpect(jsonPath("$.ocorrencias.length()").value(1));
+    }
+
+    @Test
+    void linhaDoTempoVoltaNoTempoPorPaginas() throws Exception {
+        for (int hora = 1; hora <= 3; hora++) {
+            webhook(1, "2026-12-24T0" + hora + ":00:00").andExpect(status().isAccepted());
+        }
+        String recente = pagina(null, 2);
+        assertEquals(java.util.List.of("2026-12-24T02:00:00", "2026-12-24T03:00:00"), JsonPath.read(recente, "$.ocorrencias[*].em"));
+        String antiga = pagina(JsonPath.read(recente, "$.proximo"), 2);
+        assertEquals(java.util.List.of("2026-12-24T01:00:00"), JsonPath.read(antiga, "$.ocorrencias[*].em"));
+        assertNull(JsonPath.<String>read(antiga, "$.proximo"));
+    }
+
+    private String pagina(String cursor, int limite) throws Exception {
+        var pedido = get("/api/v1/embarques/{id}/linha-do-tempo", embarque.id()).param("limite", "" + limite)
+                .with(Sessoes.cliente(cliente));
+        return http.perform(cursor == null ? pedido : pedido.param("cursor", cursor)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
     }
 
     @Test

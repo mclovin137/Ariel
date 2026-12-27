@@ -1,5 +1,6 @@
 package br.ariel.contratacao.rest;
 
+import br.ariel.comum.dto.PaginaDTO;
 import br.ariel.contratacao.actor.BaixarCteActor;
 import br.ariel.contratacao.actor.BuscarEmbarquesActor;
 import br.ariel.contratacao.actor.ConsultarEmbarqueActor;
@@ -8,7 +9,6 @@ import br.ariel.contratacao.actor.ListarEmbarquesActor;
 import br.ariel.contratacao.dto.EmbarqueDTO;
 import br.ariel.contratacao.dto.NovaContratacaoDTO;
 import jakarta.validation.Valid;
-import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -48,13 +48,16 @@ class EmbarqueREST {
     }
 
     @GetMapping
-    List<EmbarqueDTO> embarques() {
-        return listar.executar();
+    PaginaDTO<EmbarqueDTO> embarques(@RequestParam(required = false) String cursor,
+                                     @RequestParam(required = false) Integer limite) {
+        return listar.executar(cursor, limite);
     }
 
     @GetMapping("/busca")
-    List<EmbarqueDTO> buscar(@RequestParam(required = false) String chaveCte, @RequestParam(required = false) Long nota) {
-        return buscar.executar(chaveCte, nota);
+    PaginaDTO<EmbarqueDTO> buscar(@RequestParam(required = false) String chaveCte, @RequestParam(required = false) Long nota,
+                                  @RequestParam(required = false) String cursor,
+                                  @RequestParam(required = false) Integer limite) {
+        return buscar.executar(chaveCte, nota, cursor, limite);
     }
 
     @GetMapping("/{id}")

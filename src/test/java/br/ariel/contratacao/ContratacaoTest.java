@@ -21,6 +21,7 @@ import br.ariel.contratacao.actor.RegistrarDesfechoActor;
 import br.ariel.contratacao.dominio.DiasUteis;
 import br.ariel.contratacao.dominio.NotaFiscal;
 import br.ariel.contratacao.dto.CotacaoDTO;
+import br.ariel.contratacao.dto.EmbarqueDTO;
 import br.ariel.contratacao.dto.NovaCotacaoDTO;
 import br.ariel.contratacao.dto.PesosDTO;
 import br.ariel.tarifacao.actor.CriarRascunhoActor;
@@ -104,9 +105,9 @@ class ContratacaoTest {
                 .andExpect(jsonPath("$.justificativa").value("cliente pediu"));
         contratar(cliente, cotacao, cara, "de novo").andExpect(status().isConflict());
 
-        http.perform(get("/api/v1/embarques").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.length()").value(1));
+        http.perform(get("/api/v1/embarques").with(Sessoes.cliente(cliente))).andExpect(jsonPath("$.itens.length()").value(1));
         Cenario.entrarComo(cliente);
-        long id = listar.executar().getFirst().id();
+        long id = listar.executar(null, null).itens().getFirst().id();
         SecurityContextHolder.clearContext();
         http.perform(get("/api/v1/embarques/{id}/cte.xml", id).with(Sessoes.cliente(cliente)))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML));
@@ -125,7 +126,7 @@ class ContratacaoTest {
             http.perform(get(caminho).with(Sessoes.cliente(curioso))).andExpect(status().isNotFound());
             http.perform(get(caminho).with(Sessoes.cliente(dono))).andExpect(status().isOk());
         }
-        http.perform(get("/api/v1/embarques").with(Sessoes.cliente(curioso))).andExpect(jsonPath("$.length()").value(0));
+        http.perform(get("/api/v1/embarques").with(Sessoes.cliente(curioso))).andExpect(jsonPath("$.itens.length()").value(0));
     }
 
     @Test
@@ -138,13 +139,33 @@ class ContratacaoTest {
         var embarque = cenario.embarque(dono, rota, nota);
         for (var filtro : java.util.Map.of("chaveCte", embarque.chaveCte(), "nota", "" + nota.numero()).entrySet()) {
             var pedido = get("/api/v1/embarques/busca").param(filtro.getKey(), filtro.getValue());
-            http.perform(pedido.with(Sessoes.cliente(dono))).andExpect(jsonPath("$[0].id").value(embarque.id()));
+            http.perform(pedido.with(Sessoes.cliente(dono))).andExpect(jsonPath("$.itens[0].id").value(embarque.id()));
         }
         http.perform(get("/api/v1/embarques/busca").param("chaveCte", embarque.chaveCte()).with(Sessoes.cliente(curioso)))
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.itens.length()").value(0));
         http.perform(get("/api/v1/embarques/busca").param("nota", "" + nota.numero()).with(Sessoes.cliente(curioso)))
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.itens.length()").value(0));
         http.perform(get("/api/v1/embarques/busca").with(Sessoes.cliente(dono))).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void paginaDeEmbarquesSoTrazOsDoCliente() {
+        var rota = new Rota("AC", "RO");
+        cenario.transportadora("Pagina", rota, 50, 5);
+        long dono = cenario.cliente("Dono");
+        long outro = cenario.cliente("Outro");
+        var doDono = new java.util.ArrayList<Long>();
+        for (int i = 0; i < 3; i++) {
+            doDono.addFirst(cenario.embarque(dono, rota, cenario.nota(dono)).id());
+            cenario.embarque(outro, rota, cenario.nota(outro));
+        }
+        Cenario.entrarComo(dono);
+        var primeira = listar.executar(null, 2);
+        var segunda = listar.executar(primeira.proximo(), 2);
+        assertEquals(doDono, java.util.stream.Stream.of(primeira, segunda).flatMap(p -> p.itens().stream())
+                .map(EmbarqueDTO::id).toList());
+        assertEquals(null, segunda.proximo());
+        assertThrows(IllegalArgumentException.class, () -> listar.executar("x", null));
     }
 
     @Test

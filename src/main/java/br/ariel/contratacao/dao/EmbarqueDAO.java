@@ -1,12 +1,13 @@
 package br.ariel.contratacao.dao;
 
+import br.ariel.comum.dominio.Limite;
+import br.ariel.comum.dominio.Pagina;
 import br.ariel.contratacao.dominio.Cotacao;
 import br.ariel.contratacao.dominio.CteAutorizado;
 import br.ariel.contratacao.dominio.Embarque;
 import br.ariel.contratacao.dominio.NotaFiscal;
 import java.time.LocalDate;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
@@ -92,17 +93,22 @@ class EmbarqueDAO implements IEmbarqueDAO {
     }
 
     @Override
-    public List<Embarque> porNumeroDaNota(long numero, Long clienteId, int limite) {
-        return jdbc.sql(EMBARQUE + """
-                 where id in (select embarque_id from contratacao.embarque_nota where numero = :n)
-                   and (cast(:c as bigint) is null or cliente_id = :c) order by id desc limit :l""")
-                .param("n", numero).param("c", clienteId).param("l", limite).query(Embarque.class).list();
+    public Pagina<Embarque> porNumeroDaNota(long numero, Long clienteId, Long depoisDe, Limite limite) {
+        return paginar(" where id in (select embarque_id from contratacao.embarque_nota where numero = :numero)",
+                Map.of("numero", numero), clienteId, depoisDe, limite);
     }
 
     @Override
-    public List<Embarque> listar(Long clienteId, int limite) {
-        return jdbc.sql(EMBARQUE + " where cast(:c as bigint) is null or cliente_id = :c order by id desc limit :l")
-                .param("c", clienteId).param("l", limite).query(Embarque.class).list();
+    public Pagina<Embarque> listar(Long clienteId, Long depoisDe, Limite limite) {
+        return paginar(" where true", Map.of(), clienteId, depoisDe, limite);
+    }
+
+    /** Cada filtro só entra no texto quando existe: com "ou nulo", o banco deixaria de usar o índice do cliente. */
+    private Pagina<Embarque> paginar(String filtro, Map<String, ?> valores, Long clienteId, Long depoisDe, Limite limite) {
+        String sql = EMBARQUE + filtro + (clienteId == null ? "" : " and cliente_id = :cliente")
+                + (depoisDe == null ? "" : " and id < :depois") + " order by id desc limit :limite";
+        return Pagina.de(jdbc.sql(sql).params(valores).param("cliente", clienteId).param("depois", depoisDe)
+                .param("limite", limite.comSobra()).query(Embarque.class).list(), limite, Embarque::id);
     }
 
     @Override

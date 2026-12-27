@@ -1,10 +1,13 @@
 package br.ariel.rastreamento.dao;
 
+import br.ariel.comum.dominio.Limite;
+import br.ariel.comum.dominio.Pagina;
 import br.ariel.rastreamento.dominio.CodigoOcorrencia;
 import br.ariel.rastreamento.dominio.FatoRegistrado;
 import br.ariel.rastreamento.dominio.Ocorrencia;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
-import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -30,15 +33,23 @@ class OcorrenciaDAO implements IOcorrenciaDAO {
     }
 
     @Override
-    public List<FatoRegistrado> listar(long embarqueId, int limite) {
-        return jdbc.sql("""
-                select * from (
+    public Pagina<FatoRegistrado> listar(long embarqueId, Long antesDe, Limite limite) {
+        String corte = antesDe == null ? "" : """
+                 and (o.em, o.id) < (select em, id from rastreamento.ocorrencia where id = :antes and embarque_id = :embarque)
+                """;
+        return Pagina.de(jdbc.sql("""
                 select o.id, o.codigo, o.em, o.descricao, r.canal, o.fora_de_ordem
                   from rastreamento.ocorrencia o join rastreamento.recebimento r on r.id = o.recebimento_id
-                 where o.embarque_id = ? order by o.em desc, o.id desc limit ?) recentes order by em, id""").params(embarqueId, limite)
-                .query((rs, i) -> new FatoRegistrado(rs.getInt("codigo"),
-                        CodigoOcorrencia.de(rs.getInt("codigo")).map(Enum::name).orElse("DESCONHECIDO"),
-                        rs.getObject("em", LocalDateTime.class), rs.getString("descricao"), rs.getString("canal"),
-                        rs.getBoolean("fora_de_ordem"))).list();
+                 where o.embarque_id = :embarque
+                """ + corte + " order by o.em desc, o.id desc limit :limite").param("embarque", embarqueId)
+                .param("antes", antesDe).param("limite", limite.comSobra())
+                .query((rs, i) -> fato(rs)).list(), limite, FatoRegistrado::id);
+    }
+
+    private static FatoRegistrado fato(ResultSet rs) throws SQLException {
+        int codigo = rs.getInt("codigo");
+        return new FatoRegistrado(rs.getLong("id"), codigo,
+                CodigoOcorrencia.de(codigo).map(Enum::name).orElse("DESCONHECIDO"), rs.getObject("em", LocalDateTime.class),
+                rs.getString("descricao"), rs.getString("canal"), rs.getBoolean("fora_de_ordem"));
     }
 }

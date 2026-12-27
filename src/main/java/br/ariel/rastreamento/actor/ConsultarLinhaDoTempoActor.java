@@ -1,5 +1,7 @@
 package br.ariel.rastreamento.actor;
 
+import br.ariel.comum.dominio.CursorNumerico;
+import br.ariel.comum.dominio.Limite;
 import br.ariel.contratacao.actor.AcharEmbarqueActor;
 import br.ariel.rastreamento.builder.LinhaDoTempoBuilder;
 import br.ariel.rastreamento.dao.IOcorrenciaDAO;
@@ -11,8 +13,6 @@ import org.springframework.stereotype.Component;
 /** Vazio também para embarque de outro cliente. */
 @Component
 public class ConsultarLinhaDoTempoActor {
-
-    private static final int LIMITE = 500;
 
     private final AcharEmbarqueActor embarques;
     private final ISituacaoDAO situacoes;
@@ -27,8 +27,11 @@ public class ConsultarLinhaDoTempoActor {
         this.builder = builder;
     }
 
-    public Optional<LinhaDoTempoDTO> executar(long embarqueId) {
+    /** Sem {@code limite}, traz o máximo: quase todo embarque cabe inteiro numa página. */
+    public Optional<LinhaDoTempoDTO> executar(long embarqueId, String cursor, Integer limite) {
+        var antesDe = CursorNumerico.ler(cursor);
+        var porPagina = Limite.de(limite == null ? Integer.valueOf(Limite.MAXIMO) : limite);
         return embarques.executar(embarqueId)
-                .map(e -> builder.resposta(situacoes.buscar(e.id()), ocorrencias.listar(e.id(), LIMITE)));
+                .map(e -> builder.resposta(situacoes.buscar(e.id()), ocorrencias.listar(e.id(), antesDe, porPagina)));
     }
 }

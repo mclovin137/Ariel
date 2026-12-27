@@ -4,6 +4,7 @@ import { FormField, form, required } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { API } from '../api';
 import { EscolhaCliente } from '../escolha-cliente';
+import { Lista } from '../lista';
 import { Aviso, Preferencia, texto } from '../modelos';
 import { Sessao, mensagemDeErro } from '../sessao';
 
@@ -48,12 +49,16 @@ import { Sessao, mensagemDeErro } from '../sessao';
         <caption>Últimos avisos</caption>
         <thead><tr><th>Aviso</th><th>Destino</th><th>Situação</th></tr></thead>
         <tbody>
-          @for (a of avisos.value(); track $index) {
+          @for (a of avisos.itens(); track $index) {
             <tr><td>{{ a.assunto }}</td><td>{{ a.destino }}</td><td>{{ texto(a.estado) }}</td></tr>
           } @empty { <tr><td colspan="3">Nenhum aviso ainda.</td></tr> }
         </tbody>
       </table>
     </div>
+    @if (avisos.erro(); as e) { <p class="aviso-erro" role="alert">{{ mensagem(e) }}</p> }
+    @if (avisos.proximo()) {
+      <button class="btn btn--secundario" type="button" [disabled]="avisos.ocupada()" (click)="avisos.carregarMais()">Carregar mais</button>
+    }
   `,
 })
 export default class Avisos {
@@ -65,9 +70,14 @@ export default class Avisos {
   protected readonly pronto = () => !this.operador || this.clienteId() !== null;
   private readonly salvas = httpResource<Preferencia[]>(() => (this.pronto() ? this.endereco() : undefined), { defaultValue: [] });
   protected readonly preferencias = linkedSignal(() => this.salvas.value());
-  protected readonly avisos = httpResource<Aviso[]>(() => `${API}/avisos`, { defaultValue: [] });
+  protected readonly avisos = new Lista<Aviso>(this.http, `${API}/avisos`);
+  protected readonly mensagem = mensagemDeErro;
   protected readonly nova = form(signal({ fato: 'ENTREGUE', canal: 'EMAIL', destino: '' }), (n) => required(n.destino));
   protected readonly erro = signal('');
+
+  constructor() {
+    void this.avisos.recarregar();
+  }
 
   protected async adicionar(evento: Event): Promise<void> {
     evento.preventDefault();

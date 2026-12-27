@@ -1,5 +1,6 @@
 package br.ariel.rastreamento.rest;
 
+import br.ariel.comum.dto.PaginaDTO;
 import br.ariel.rastreamento.actor.ConsultarLinhaDoTempoActor;
 import br.ariel.rastreamento.actor.ImportarOcorenActor;
 import br.ariel.rastreamento.actor.ListarEmRevisaoActor;
@@ -7,7 +8,6 @@ import br.ariel.rastreamento.dto.EmRevisaoDTO;
 import br.ariel.rastreamento.dto.ImportacaoDTO;
 import br.ariel.rastreamento.dto.LinhaDoTempoDTO;
 import java.io.IOException;
-import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,14 +34,16 @@ class RastreamentoREST {
     }
 
     @GetMapping("/embarques/{id}/linha-do-tempo")
-    ResponseEntity<LinhaDoTempoDTO> linhaDoTempo(@PathVariable long id) {
-        return ResponseEntity.of(consultar.executar(id));
+    ResponseEntity<LinhaDoTempoDTO> linhaDoTempo(@PathVariable long id, @RequestParam(required = false) String cursor,
+                                                @RequestParam(required = false) Integer limite) {
+        return ResponseEntity.of(consultar.executar(id, cursor, limite));
     }
 
     @GetMapping("/ocorrencias/revisao")
     @PreAuthorize("hasRole('OPERADOR')")
-    List<EmRevisaoDTO> emRevisao() {
-        return listarEmRevisao.executar();
+    PaginaDTO<EmRevisaoDTO> emRevisao(@RequestParam(required = false) String cursor,
+                                      @RequestParam(required = false) Integer limite) {
+        return listarEmRevisao.executar(cursor, limite);
     }
 
     /** O tamanho do arquivo é limitado pela configuração de multipart. */
