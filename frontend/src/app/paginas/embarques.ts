@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { API } from '../api';
 import { Embarque } from '../modelos';
 import { Reais } from '../reais';
 import { mensagemDeErro } from '../sessao';
@@ -34,6 +35,6 @@ import { mensagemDeErro } from '../sessao';
   `,
 })
 export default class Embarques {
-  protected readonly embarques = httpResource<Embarque[]>(() => '/api/embarques', { defaultValue: [] });
+  protected readonly embarques = httpResource<Embarque[]>(() => `${API}/embarques`, { defaultValue: [] });
   protected readonly mensagem = mensagemDeErro;
 }

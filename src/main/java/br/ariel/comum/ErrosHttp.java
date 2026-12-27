@@ -1,4 +1,4 @@
-package br.ariel;
+package br.ariel.comum;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.sql.SQLException;

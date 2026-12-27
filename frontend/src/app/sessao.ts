@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Service, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { API } from './api';
 import { Usuario } from './modelos';
 
 @Service()
@@ -11,7 +12,7 @@ export class Sessao {
   async carregar(): Promise<Usuario | null> {
     if (!this.usuario()) {
       try {
-        this.usuario.set(await firstValueFrom(this.http.get<Usuario>('/api/eu')));
+        this.usuario.set(await firstValueFrom(this.http.get<Usuario>(`${API}/eu`)));
       } catch (erro) {
         if (!(erro instanceof HttpErrorResponse && erro.status === 401)) throw erro;
       }
@@ -21,18 +22,18 @@ export class Sessao {
 
   async entrar(email: string, senha: string): Promise<void> {
     await this.renovarCsrf();
-    await firstValueFrom(this.http.post('/api/login', new HttpParams({ fromObject: { username: email, password: senha } })));
+    await firstValueFrom(this.http.post(`${API}/login`, new HttpParams({ fromObject: { username: email, password: senha } })));
     await this.renovarCsrf(); // o servidor troca o token ao autenticar
     await this.carregar();
   }
 
   async sair(): Promise<void> {
-    await firstValueFrom(this.http.post('/api/logout', null));
+    await firstValueFrom(this.http.post(`${API}/logout`, null));
     this.usuario.set(null);
   }
 
   private renovarCsrf(): Promise<unknown> {
-    return firstValueFrom(this.http.get('/api/csrf'));
+    return firstValueFrom(this.http.get(`${API}/csrf`));
   }
 }
 

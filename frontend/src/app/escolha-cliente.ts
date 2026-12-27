@@ -1,5 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component, inject, model } from '@angular/core';
+import { API } from './api';
 import { Cliente } from './modelos';
 import { Sessao } from './sessao';
 
@@ -23,7 +24,7 @@ import { Sessao } from './sessao';
 export class EscolhaCliente {
   readonly clienteId = model<number | null>(null);
   protected readonly operador = inject(Sessao).usuario()?.papel === 'OPERADOR';
-  protected readonly clientes = httpResource<Cliente[]>(() => (this.operador ? '/api/clientes' : undefined), {
+  protected readonly clientes = httpResource<Cliente[]>(() => (this.operador ? `${API}/clientes` : undefined), {
     defaultValue: [],
   });
 

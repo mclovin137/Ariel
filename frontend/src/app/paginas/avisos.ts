@@ -2,6 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, inject, linkedSignal, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
+import { API } from '../api';
 import { EscolhaCliente } from '../escolha-cliente';
 import { Aviso, Preferencia, texto } from '../modelos';
 import { Sessao, mensagemDeErro } from '../sessao';
@@ -64,7 +65,7 @@ export default class Avisos {
   protected readonly pronto = () => !this.operador || this.clienteId() !== null;
   private readonly salvas = httpResource<Preferencia[]>(() => (this.pronto() ? this.endereco() : undefined), { defaultValue: [] });
   protected readonly preferencias = linkedSignal(() => this.salvas.value());
-  protected readonly avisos = httpResource<Aviso[]>(() => '/api/avisos', { defaultValue: [] });
+  protected readonly avisos = httpResource<Aviso[]>(() => `${API}/avisos`, { defaultValue: [] });
   protected readonly nova = form(signal({ fato: 'ENTREGUE', canal: 'EMAIL', destino: '' }), (n) => required(n.destino));
   protected readonly erro = signal('');
 
@@ -90,6 +91,6 @@ export default class Avisos {
   }
 
   private endereco(): string {
-    return this.clienteId() === null ? '/api/preferencias' : `/api/preferencias?clienteId=${this.clienteId()}`;
+    return this.clienteId() === null ? `${API}/preferencias` : `${API}/preferencias?clienteId=${this.clienteId()}`;
   }
 }

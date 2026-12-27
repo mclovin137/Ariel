@@ -3,6 +3,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormField, form, maxLength, min, required } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
+import { API } from '../api';
 import { ResumoTabela, Transportadora, UFS } from '../modelos';
 import { centavos } from '../reais';
 import { mensagemDeErro } from '../sessao';
@@ -63,7 +64,7 @@ import { mensagemDeErro } from '../sessao';
               <td>{{ t.transportadora }}</td><td>{{ t.ufOrigem }} → {{ t.ufDestino }}</td><td class="numero">{{ t.versao }}</td>
               <td>{{ t.inicio | date: 'dd/MM/yyyy' }} {{ t.fim ? 'até ' + ultimoDia(t.fim) : 'em diante' }}</td>
               <td class="btn-grupo">
-                <a class="btn btn--fantasma btn--pequeno" [href]="'/api/tabelas/' + t.id + '/faixas.csv'" download="faixas.csv">CSV</a>
+                <a class="btn btn--fantasma btn--pequeno" [href]="api + '/tabelas/' + t.id + '/faixas.csv'" download="faixas.csv">CSV</a>
                 @if (t.publicada) { <span class="status status--sucesso">Publicada</span> }
                 @else { <button class="btn btn--secundario btn--pequeno" type="button" (click)="publicar(t.id)">Publicar</button> }
               </td>
@@ -76,9 +77,10 @@ import { mensagemDeErro } from '../sessao';
 })
 export default class Tabelas {
   private readonly http = inject(HttpClient);
+  protected readonly api = API;
   protected readonly ufs = UFS;
-  protected readonly transportadoras = httpResource<Transportadora[]>(() => '/api/transportadoras', { defaultValue: [] });
-  protected readonly tabelas = httpResource<ResumoTabela[]>(() => '/api/tabelas', { defaultValue: [] });
+  protected readonly transportadoras = httpResource<Transportadora[]>(() => `${API}/transportadoras`, { defaultValue: [] });
+  protected readonly tabelas = httpResource<ResumoTabela[]>(() => `${API}/tabelas`, { defaultValue: [] });
   protected readonly erro = signal('');
   protected readonly transportadora = form(signal({ cnpj: '', nome: '' }), (t) => {
     required(t.cnpj);
@@ -110,13 +112,13 @@ export default class Tabelas {
   protected criarTransportadora(evento: Event): Promise<void> {
     evento.preventDefault();
     const { cnpj, nome } = this.transportadora().value();
-    return this.enviar('/api/transportadoras', { cnpj: cnpj.trim().toUpperCase(), nome });
+    return this.enviar(`${API}/transportadoras`, { cnpj: cnpj.trim().toUpperCase(), nome });
   }
 
   protected criarTabela(evento: Event): Promise<void> {
     evento.preventDefault();
     const t = this.tabela().value();
-    return this.enviar('/api/tabelas', {
+    return this.enviar(`${API}/tabelas`, {
       transportadoraId: Number(t.transportadoraId), ufOrigem: t.ufOrigem, ufDestino: t.ufDestino, inicio: t.inicio,
       condicoes: {
         freteMinimoCentavos: centavos(t.minimo), adValoremBp: centavos(t.adValorem), grisBp: centavos(t.gris),
@@ -127,7 +129,7 @@ export default class Tabelas {
   }
 
   protected publicar(id: number): Promise<void> {
-    return this.enviar(`/api/tabelas/${id}/publicacao`, null);
+    return this.enviar(`${API}/tabelas/${id}/publicacao`, null);
   }
 
   private async enviar(url: string, corpo: unknown): Promise<void> {

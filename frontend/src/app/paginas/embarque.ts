@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { API } from '../api';
 import { Embarque as Dados, LinhaDoTempo, texto } from '../modelos';
 import { Reais } from '../reais';
 
@@ -25,7 +26,7 @@ import { Reais } from '../reais';
         @if (e.justificativa) { <p class="cartao__texto">Motivo da escolha: {{ e.justificativa }}</p> }
         <p class="cartao__texto" style="overflow-wrap: anywhere">CT-e simulado, sem valor fiscal: {{ e.chaveCte }}</p>
         <div class="btn-grupo">
-          <a class="btn btn--secundario btn--pequeno" [href]="'/api/embarques/' + e.id + '/cte.xml'" download>Baixar XML</a>
+          <a class="btn btn--secundario btn--pequeno" [href]="api + '/embarques/' + e.id + '/cte.xml'" download>Baixar XML</a>
           <button class="btn btn--fantasma btn--pequeno" type="button" (click)="linha.reload()">Atualizar</button>
         </div>
       </section>
@@ -50,7 +51,8 @@ import { Reais } from '../reais';
 })
 export default class Embarque {
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
-  protected readonly embarque = httpResource<Dados>(() => `/api/embarques/${this.id}`);
-  protected readonly linha = httpResource<LinhaDoTempo>(() => `/api/embarques/${this.id}/linha-do-tempo`);
+  protected readonly embarque = httpResource<Dados>(() => `${API}/embarques/${this.id}`);
+  protected readonly linha = httpResource<LinhaDoTempo>(() => `${API}/embarques/${this.id}/linha-do-tempo`);
+  protected readonly api = API;
   protected readonly texto = texto;
 }

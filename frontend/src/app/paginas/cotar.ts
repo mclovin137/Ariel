@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormField, form, maxLength, min, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { API } from '../api';
 import { EscolhaCliente } from '../escolha-cliente';
 import { Cotacao, Embarque, Opcao, UFS } from '../modelos';
 import { Reais, centavos } from '../reais';
@@ -141,7 +142,7 @@ export default class Cotar {
     this.cotacao.set(null);
     const c = this.carga().value();
     await this.executar(this.erro, async () => {
-      this.cotacao.set(await firstValueFrom(this.http.post<Cotacao>('/api/cotacoes', {
+      this.cotacao.set(await firstValueFrom(this.http.post<Cotacao>(`${API}/cotacoes`, {
         clienteId: this.clienteId(), ufOrigem: c.ufOrigem, ufDestino: c.ufDestino, pesoKg: Math.ceil(c.pesoKg),
         cubagemDm3: Math.ceil(c.cubagemM3 * 1000 - 1e-6), valorNotaCentavos: centavos(c.valorNota),
       })));
@@ -157,7 +158,7 @@ export default class Cotar {
     evento.preventDefault();
     const n = this.nota().value();
     await this.executar(this.erroContratacao, async () => {
-      const embarque = await firstValueFrom(this.http.post<Embarque>('/api/embarques', {
+      const embarque = await firstValueFrom(this.http.post<Embarque>(`${API}/embarques`, {
         cotacaoId: this.cotacao()!.id, transportadoraId: this.escolhida()!.opcao.transportadoraId,
         justificativa: n.justificativa || null,
         notas: [{ cnpjEmissor: n.cnpjEmissor.trim().toUpperCase(), serie: n.serie, numero: n.numero }],

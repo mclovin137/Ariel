@@ -3,6 +3,7 @@ import { Component, ElementRef, OnDestroy, effect, inject, signal, viewChild } f
 import { FormField, form } from '@angular/forms/signals';
 import * as L from 'leaflet';
 import { catchError, firstValueFrom, of } from 'rxjs';
+import { API } from '../api';
 import { Cidade, ResultadoBusca, Trecho, texto } from '../modelos';
 import { Reais } from '../reais';
 
@@ -51,11 +52,11 @@ export default class Rotas implements OnDestroy {
   private camada?: L.LayerGroup;
   protected readonly texto = texto;
   protected readonly real = signal(false);
-  protected readonly cidades = httpResource<Cidade[]>(() => '/api/rotas/cidades', { defaultValue: [] });
+  protected readonly cidades = httpResource<Cidade[]>(() => `${API}/rotas/cidades`, { defaultValue: [] });
   protected readonly busca = form(signal({ de: 'GYN', para: 'SAO', criterio: 'DISTANCIA' }));
-  protected readonly rota = httpResource<Trecho>(() => ({ url: '/api/rotas', params: this.busca().value() }));
+  protected readonly rota = httpResource<Trecho>(() => ({ url: `${API}/rotas`, params: this.busca().value() }));
   protected readonly comparacao = httpResource<ResultadoBusca[]>(
-    () => ({ url: '/api/rotas/comparacao', params: this.busca().value() }), { defaultValue: [] });
+    () => ({ url: `${API}/rotas/comparacao`, params: this.busca().value() }), { defaultValue: [] });
 
   constructor() {
     effect(() => {
@@ -78,7 +79,7 @@ export default class Rotas implements OnDestroy {
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 18 }).addTo(this.mapa);
     }
     const real = await firstValueFrom(this.http
-      .get<{ pontos: [number, number][] }>('/api/rotas/mapa', { params: { de: busca.de, para: busca.para } })
+      .get<{ pontos: [number, number][] }>(`${API}/rotas/mapa`, { params: { de: busca.de, para: busca.para } })
       .pipe(catchError(() => of(null))));
     if (!this.mapa) return;
     this.real.set(real !== null);
