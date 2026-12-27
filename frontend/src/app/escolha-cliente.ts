@@ -1,6 +1,7 @@
-import { httpResource } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Component, inject, model } from '@angular/core';
 import { API } from './api';
+import { Lista } from './lista';
 import { Cliente } from './modelos';
 import { Sessao } from './sessao';
 
@@ -13,7 +14,7 @@ import { Sessao } from './sessao';
         <label class="campo__rotulo" for="cliente">Cliente</label>
         <select id="cliente" class="campo__entrada" (change)="escolher($event)">
           <option value="">Escolha</option>
-          @for (c of clientes.value(); track c.id) {
+          @for (c of clientes.itens(); track c.id) {
             <option [value]="c.id" [selected]="c.id === clienteId()">{{ c.nome }}</option>
           }
         </select>
@@ -24,9 +25,11 @@ import { Sessao } from './sessao';
 export class EscolhaCliente {
   readonly clienteId = model<number | null>(null);
   protected readonly operador = inject(Sessao).usuario()?.papel === 'OPERADOR';
-  protected readonly clientes = httpResource<Cliente[]>(() => (this.operador ? `${API}/clientes` : undefined), {
-    defaultValue: [],
-  });
+  protected readonly clientes = new Lista<Cliente>(inject(HttpClient), `${API}/clientes`);
+
+  constructor() {
+    if (this.operador) void this.clientes.carregarTudo();
+  }
 
   protected escolher(evento: Event): void {
     const valor = (evento.target as HTMLSelectElement).value;

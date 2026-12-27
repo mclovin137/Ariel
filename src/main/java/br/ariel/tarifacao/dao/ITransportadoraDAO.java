@@ -1,12 +1,14 @@
 package br.ariel.tarifacao.dao;
 
+import br.ariel.comum.dominio.Limite;
+import br.ariel.comum.dominio.Pagina;
 import br.ariel.tarifacao.dominio.Transportadora;
-import java.util.List;
 import java.util.Optional;
 
 public interface ITransportadoraDAO {
 
-    List<Transportadora> listar(int limite);
+    /** Por nome. {@code depoisDe} é o id do último já visto; nulo começa do início. */
+    Pagina<Transportadora> listar(Long depoisDe, Limite limite);
 
     Optional<Transportadora> buscar(long id);
 

@@ -92,21 +92,46 @@ class TarifacaoTest {
         http.perform(post("/api/v1/transportadoras").with(Sessoes.operador()).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"cnpj\":\"11111111000103\",\"nome\":\"API\"}"))
                 .andExpect(status().isConflict());
-        long id = listarTransportadoras.executar().stream().filter(t -> t.nome().equals("API")).findFirst().orElseThrow().id();
+        long id = listarTransportadoras.executar(null, 200).itens().stream().filter(t -> t.nome().equals("API")).findFirst().orElseThrow().id();
         assertEquals("API", buscarTransportadora.executar(id).orElseThrow().nome());
 
         criarTabela(id, "0;100;95\\n200;;78").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("falta uma faixa de 100 a 200 kg"));
         criarTabela(id, "0;100;95\\n100;;78").andExpect(status().isCreated());
-        long tabela = listarTabelas.executar().stream().filter(t -> t.transportadora().equals("API")).findFirst().orElseThrow().id();
+        long tabela = listarTabelas.executar(null, 200).itens().stream().filter(t -> t.transportadora().equals("API")).findFirst().orElseThrow().id();
         http.perform(post("/api/v1/tabelas/{id}/publicacao", tabela).with(Sessoes.cliente(1)).with(csrf()))
                 .andExpect(status().isForbidden());
         http.perform(post("/api/v1/tabelas/{id}/publicacao", tabela).with(Sessoes.operador()).with(csrf()))
                 .andExpect(status().isNoContent());
         http.perform(get("/api/v1/tabelas/{id}/faixas.csv", tabela).with(Sessoes.operador()))
                 .andExpect(content().string("de_kg;ate_kg;valor_kg_centavos\n0;100;95\n100;;78\n"));
-        http.perform(get("/api/v1/tabelas").with(Sessoes.operador())).andExpect(jsonPath("$[0].publicada").exists());
+        http.perform(get("/api/v1/tabelas").with(Sessoes.operador())).andExpect(jsonPath("$.itens[0].publicada").exists());
         http.perform(get("/api/v1/transportadoras").with(Sessoes.operador())).andExpect(status().isOk());
+    }
+
+    @Test
+    void paginasDeTabelasSeguemTransportadoraRotaEVersao() {
+        // Duas transportadoras de mesmo nome: sem o id na ordem, a segunda página misturaria as duas.
+        var criadas = new java.util.ArrayList<Long>();
+        for (String cnpj : java.util.List.of("11111111000111", "11111111000112")) {
+            long transportadora = criarTransportadora.executar(cnpj, "  Mesma");
+            long v1 = rascunho(transportadora, "GO");
+            long v2 = rascunho(transportadora, "GO");
+            criadas.addAll(java.util.List.of(rascunho(transportadora, "BA"), v2, v1));
+        }
+        var vistas = new java.util.ArrayList<Long>();
+        String cursor = null;
+        do {
+            var pagina = listarTabelas.executar(cursor, 2);
+            pagina.itens().forEach(t -> vistas.add(t.id()));
+            cursor = pagina.proximo();
+        } while (cursor != null);
+        assertEquals(criadas, vistas.stream().filter(criadas::contains).toList());
+        assertEquals(vistas.size(), new java.util.HashSet<>(vistas).size());
+    }
+
+    private long rascunho(long transportadora, String origem) {
+        return criarRascunho.executar(transportadora, new Rota(origem, "RO"), HOJE, CONDICOES, TabelasDeTeste.faixas());
     }
 
     @Test

@@ -1,5 +1,7 @@
 package br.ariel.tarifacao.dao;
 
+import br.ariel.comum.dominio.Limite;
+import br.ariel.comum.dominio.Pagina;
 import br.ariel.tarifacao.dominio.FaixaPeso;
 import br.ariel.tarifacao.dominio.FaixasPeso;
 import br.ariel.tarifacao.dominio.Rascunho;
@@ -34,6 +36,16 @@ class TabelaFreteDAO implements ITabelaFreteDAO {
               join tarifacao.faixa_peso f on f.tabela_id = t.id
             """;
 
+    /** A primeira comparação é redundante: serve para o banco começar pelo índice de nome da transportadora. */
+    private static final String DEPOIS_DA_TABELA = """
+             where (r.nome, r.id) >= (
+                       select u.nome, u.id from tarifacao.tabela_frete v
+                         join tarifacao.transportadora u on u.id = v.transportadora_id where v.id = :depois)
+               and (r.nome, r.id, t.uf_origem, t.uf_destino, -t.versao) > (
+                       select u.nome, u.id, v.uf_origem, v.uf_destino, -v.versao from tarifacao.tabela_frete v
+                         join tarifacao.transportadora u on u.id = v.transportadora_id where v.id = :depois)
+            """;
+
     private final JdbcClient jdbc;
 
     TabelaFreteDAO(JdbcClient jdbc) {
@@ -41,13 +53,15 @@ class TabelaFreteDAO implements ITabelaFreteDAO {
     }
 
     @Override
-    public List<ResumoDaTabela> resumos(int limite) {
-        return jdbc.sql("""
+    public Pagina<ResumoDaTabela> resumos(Long depoisDe, Limite limite) {
+        return Pagina.de(jdbc.sql("""
                 select t.id, r.nome transportadora, t.uf_origem, t.uf_destino, t.versao, lower(t.vigencia) inicio,
                        upper(t.vigencia) fim, t.publicada
                   from tarifacao.tabela_frete t join tarifacao.transportadora r on r.id = t.transportadora_id
-                 order by r.nome, t.uf_origem, t.uf_destino, t.versao desc limit ?""").param(limite)
-                .query(ResumoDaTabela.class).list();
+                """ + (depoisDe == null ? "" : DEPOIS_DA_TABELA) + """
+                 order by r.nome, r.id, t.uf_origem, t.uf_destino, t.versao desc limit :limite""")
+                .param("depois", depoisDe).param("limite", limite.comSobra()).query(ResumoDaTabela.class).list(),
+                limite, ResumoDaTabela::id);
     }
 
     @Override

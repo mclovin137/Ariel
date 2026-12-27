@@ -19,6 +19,7 @@ import br.ariel.acesso.dto.NovoUsuarioDTO;
 import br.ariel.acesso.integracao.Identidade;
 import br.ariel.acesso.integracao.LimiteDeLogin;
 import br.ariel.acesso.integracao.Usuario;
+import com.jayway.jsonpath.JsonPath;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -66,8 +67,8 @@ class AcessoTest {
         String novo = "{\"cnpj\": \"12ABC34501DE35\", \"nome\": \"Loja Miranda\"}";
         http.perform(post("/api/v1/clientes").with(Sessoes.operador()).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(novo)).andExpect(status().isCreated());
-        http.perform(get("/api/v1/clientes").with(Sessoes.operador()))
-                .andExpect(jsonPath("$[?(@.cnpj == '12ABC34501DE35')].nome").value("Loja Miranda"));
+        http.perform(get("/api/v1/clientes").param("limite", "200").with(Sessoes.operador()))
+                .andExpect(jsonPath("$.itens[?(@.cnpj == '12ABC34501DE35')].nome").value("Loja Miranda"));
         http.perform(get("/api/v1/clientes").with(Sessoes.cliente(1))).andExpect(status().isForbidden());
         http.perform(post("/api/v1/usuarios").with(Sessoes.cliente(1)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -184,6 +185,30 @@ class AcessoTest {
         String usuario = "{\"email\":\"v@y.test\",\"senha\":\"123456789012\",\"papel\":\"CLIENTE\",\"clienteId\":%s}";
         cadastrar("/api/v1/usuarios", usuario.formatted("null")).andExpect(status().isBadRequest());
         cadastrar("/api/v1/usuarios", usuario.formatted("999999")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void paginasDeClientesNaoRepetemNemPulamNomesIguais() throws Exception {
+        var criados = new java.util.ArrayList<Integer>();
+        for (int i = 0; i < 3; i++) {
+            String corpo = "{\"cnpj\": \"12ABC34502DE%02d\", \"nome\": \"  Página\"}".formatted(i);
+            criados.add(JsonPath.read(cadastrar("/api/v1/clientes", corpo).andReturn().getResponse().getContentAsString(), "$.id"));
+        }
+        var vistos = new java.util.ArrayList<Integer>();
+        String cursor = null;
+        do {
+            var pedido = get("/api/v1/clientes").param("limite", "2").with(Sessoes.operador());
+            var corpo = http.perform(cursor == null ? pedido : pedido.param("cursor", cursor)).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+            vistos.addAll(JsonPath.<java.util.List<Integer>>read(corpo, "$.itens[*].id"));
+            cursor = JsonPath.read(corpo, "$.proximo");
+        } while (cursor != null);
+        assertEquals(vistos.size(), new java.util.HashSet<>(vistos).size());
+        assertEquals(criados, vistos.stream().filter(criados::contains).toList());
+        for (var errado : java.util.Map.of("limite", "201", "cursor", "x").entrySet()) {
+            http.perform(get("/api/v1/clientes").param(errado.getKey(), errado.getValue()).with(Sessoes.operador()))
+                    .andExpect(status().isBadRequest());
+        }
     }
 
     private org.springframework.test.web.servlet.ResultActions cadastrar(String caminho, String corpo) throws Exception {

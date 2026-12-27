@@ -1,9 +1,10 @@
 import { DatePipe } from '@angular/common';
-import { HttpClient, httpResource } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormField, form, maxLength, min, required } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { API } from '../api';
+import { Lista } from '../lista';
 import { ResumoTabela, Transportadora, UFS } from '../modelos';
 import { centavos } from '../reais';
 import { mensagemDeErro } from '../sessao';
@@ -28,7 +29,7 @@ import { mensagemDeErro } from '../sessao';
         <div class="campo"><label class="campo__rotulo" for="t">Transportadora</label>
           <select id="t" class="campo__entrada" [formField]="tabela.transportadoraId">
             <option value="">Escolha</option>
-            @for (t of transportadoras.value(); track t.id) { <option [value]="t.id">{{ t.nome }}</option> }
+            @for (t of transportadoras.itens(); track t.id) { <option [value]="t.id">{{ t.nome }}</option> }
           </select></div>
         <div class="campo"><label class="campo__rotulo" for="o">Origem</label>
           <select id="o" class="campo__entrada" [formField]="tabela.ufOrigem">@for (uf of ufs; track uf) { <option [value]="uf">{{ uf }}</option> }</select></div>
@@ -59,7 +60,7 @@ import { mensagemDeErro } from '../sessao';
       <table class="tabela">
         <thead><tr><th>Transportadora</th><th>Rota</th><th class="numero">Versão</th><th>Vigência</th><th></th></tr></thead>
         <tbody>
-          @for (t of tabelas.value(); track t.id) {
+          @for (t of tabelas.itens(); track t.id) {
             <tr>
               <td>{{ t.transportadora }}</td><td>{{ t.ufOrigem }} → {{ t.ufDestino }}</td><td class="numero">{{ t.versao }}</td>
               <td>{{ t.inicio | date: 'dd/MM/yyyy' }} {{ t.fim ? 'até ' + ultimoDia(t.fim) : 'em diante' }}</td>
@@ -73,14 +74,19 @@ import { mensagemDeErro } from '../sessao';
         </tbody>
       </table>
     </div>
+    @if (tabelas.erro(); as e) { <p class="aviso-erro" role="alert">{{ mensagem(e) }}</p> }
+    @if (tabelas.proximo()) {
+      <button class="btn btn--secundario" type="button" [disabled]="tabelas.ocupada()" (click)="tabelas.carregarMais()">Carregar mais</button>
+    }
   `,
 })
 export default class Tabelas {
   private readonly http = inject(HttpClient);
   protected readonly api = API;
+  protected readonly mensagem = mensagemDeErro;
   protected readonly ufs = UFS;
-  protected readonly transportadoras = httpResource<Transportadora[]>(() => `${API}/transportadoras`, { defaultValue: [] });
-  protected readonly tabelas = httpResource<ResumoTabela[]>(() => `${API}/tabelas`, { defaultValue: [] });
+  protected readonly transportadoras = new Lista<Transportadora>(this.http, `${API}/transportadoras`);
+  protected readonly tabelas = new Lista<ResumoTabela>(this.http, `${API}/tabelas`);
   protected readonly erro = signal('');
   protected readonly transportadora = form(signal({ cnpj: '', nome: '' }), (t) => {
     required(t.cnpj);
@@ -101,6 +107,15 @@ export default class Tabelas {
       min(t.prazo, 1);
     },
   );
+
+  constructor() {
+    this.recarregar();
+  }
+
+  private recarregar(): void {
+    void this.transportadoras.carregarTudo();
+    void this.tabelas.recarregar();
+  }
 
   /** A API guarda o fim exclusivo; a tela mostra o último dia que vale. */
   protected ultimoDia(fim: string): string {
@@ -136,8 +151,7 @@ export default class Tabelas {
     this.erro.set('');
     try {
       await firstValueFrom(this.http.post(url, corpo));
-      this.transportadoras.reload();
-      this.tabelas.reload();
+      this.recarregar();
     } catch (e) {
       this.erro.set(mensagemDeErro(e));
     }

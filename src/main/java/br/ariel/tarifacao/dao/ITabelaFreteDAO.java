@@ -1,5 +1,7 @@
 package br.ariel.tarifacao.dao;
 
+import br.ariel.comum.dominio.Limite;
+import br.ariel.comum.dominio.Pagina;
 import br.ariel.tarifacao.dominio.Rascunho;
 import br.ariel.tarifacao.dominio.ResumoDaTabela;
 import br.ariel.tarifacao.dominio.Rota;
@@ -11,7 +13,8 @@ import java.util.Optional;
 
 public interface ITabelaFreteDAO {
 
-    List<ResumoDaTabela> resumos(int limite);
+    /** Por transportadora e rota, da versão mais nova para a mais antiga. {@code depoisDe} é o id da última já vista. */
+    Pagina<ResumoDaTabela> resumos(Long depoisDe, Limite limite);
 
     Optional<TabelaFrete> porId(long id);
 

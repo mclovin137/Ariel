@@ -9,8 +9,8 @@ import br.ariel.acesso.dto.CriadoDTO;
 import br.ariel.acesso.dto.EuDTO;
 import br.ariel.acesso.dto.NovoClienteDTO;
 import br.ariel.acesso.dto.NovoUsuarioDTO;
+import br.ariel.comum.dto.PaginaDTO;
 import jakarta.validation.Valid;
-import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -52,8 +53,8 @@ class AcessoREST {
 
     @GetMapping("/clientes")
     @PreAuthorize("hasRole('OPERADOR')")
-    List<ClienteDTO> clientes() {
-        return listarClientes.executar();
+    PaginaDTO<ClienteDTO> clientes(@RequestParam(required = false) String cursor, @RequestParam(required = false) Integer limite) {
+        return listarClientes.executar(cursor, limite);
     }
 
     @PostMapping("/clientes")

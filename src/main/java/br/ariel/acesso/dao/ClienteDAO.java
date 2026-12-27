@@ -1,7 +1,8 @@
 package br.ariel.acesso.dao;
 
 import br.ariel.acesso.dominio.Cliente;
-import java.util.List;
+import br.ariel.comum.dominio.Limite;
+import br.ariel.comum.dominio.Pagina;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -16,9 +17,11 @@ class ClienteDAO implements IClienteDAO {
     }
 
     @Override
-    public List<Cliente> listar(int limite) {
-        return jdbc.sql("select id, cnpj, nome from acesso.cliente order by nome limit ?").param(limite)
-                .query(Cliente.class).list();
+    public Pagina<Cliente> listar(Long depoisDe, Limite limite) {
+        String corte = depoisDe == null ? ""
+                : " where (nome, id) > (select nome, id from acesso.cliente where id = :depois)";
+        return Pagina.de(jdbc.sql("select id, cnpj, nome from acesso.cliente" + corte + " order by nome, id limit :limite")
+                .param("depois", depoisDe).param("limite", limite.comSobra()).query(Cliente.class).list(), limite, Cliente::id);
     }
 
     @Override
