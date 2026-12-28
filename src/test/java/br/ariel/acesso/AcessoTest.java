@@ -85,6 +85,13 @@ class AcessoTest {
     }
 
     @Test
+    void nomeDeClienteLongoDemaisDa400() throws Exception {
+        String novo = "{\"cnpj\": \"12ABC34501DE35\", \"nome\": \"" + "x".repeat(61) + "\"}";
+        http.perform(post("/api/v1/clientes").with(Sessoes.operador()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(novo)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void clienteSoAgeEVeEmNomeProprio() {
         var identidade = new Identidade();
         try {

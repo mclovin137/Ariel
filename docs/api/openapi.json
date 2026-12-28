@@ -484,7 +484,8 @@
             "type" : "string"
           },
           "nome" : {
-            "minLength" : 1,
+            "maxLength" : 60,
+            "minLength" : 0,
             "type" : "string"
           }
         },
